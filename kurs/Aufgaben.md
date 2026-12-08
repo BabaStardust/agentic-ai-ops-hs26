@@ -4,7 +4,7 @@ Abgabe aller Hands-ons: **3. Januar** (nicht benotet). Initial-Setup war bis 4. 
 
 | # | Aufgabe | Folie | Umsetzung | Status |
 |---|---|---|---|---|
-| 0 | Initial-Setup GCP (Projekt, Budget, ADC, Bucket, API, `.env`) | 5–6 | Projekt `agentic-ai-ops-hs26-ne` angelegt | ⏳ Billing + ADC fehlen |
+| 0 | Initial-Setup GCP (Projekt, Budget, ADC, Bucket, API, `.env`) | 5–6 | Projekt `agentic-ai-ops-hs26-ne`, Billing, Budget 50 CHF, ADC, Vertex AI API, Bucket `agentic-ai-eng-agentic-ai-ops-hs26-ne`, `.env` | ✅ erledigt; live getestet: Welcome-Agent antwortet, Summarizer ruft `set_summary_preferences` auf. Weitere Live-Tests offen (Mac schlief während der Tests) |
 | 1 | Summarizer + File-Upload | 29 | `app/agent_repo/summarizer_agent/` | ✅ Code, offline getestet |
 | 2 | `google_search`, `url_context`, `load_web_page` | 44 | im Summarizer | ✅ Code, offline getestet |
 | 3 | Eigener MCP-Server + Docker + Integration | 49–50 | `mcp_servers/arxiv/` (arXiv-API), `McpToolset` im Summarizer und Team | ✅ live gegen arXiv getestet; Docker-Build ungetestet (Docker lief nicht) |
