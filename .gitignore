@@ -205,3 +205,7 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Kursmaterial (Folien der Dozentin) nur lokal
+kurs/pdf/
+.DS_Store
