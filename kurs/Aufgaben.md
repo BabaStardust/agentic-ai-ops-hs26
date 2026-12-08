@@ -2,19 +2,43 @@
 
 Abgabe aller Hands-ons: **3. Januar** (nicht benotet). Initial-Setup war bis 4. Dezember fällig.
 
-| # | Aufgabe | Folie | Status |
-|---|---|---|---|
-| 0 | Initial-Setup: GCP-Projekt, Budget-Alert, gcloud, ADC, Bucket, API, `.env` | 5–6 | ⏳ offen – braucht dein GCP-Konto (siehe unten) |
-| 0 | Engine clonen, Python 3.15.2, `uv sync` | 5 | ✅ erledigt |
-| 1 | Simple Summarizer Agent + File-Upload | 29 | ✅ Code fertig (`app/agent_repo/summarizer_agent/`), Live-Test steht aus (braucht GCP) |
-| 2 | Google Search + `url_context` + `load_web_page` | 44 | ✅ Code fertig, Vergleich der Tools steht aus (braucht GCP) |
-| 3 | MCP Server (eigener oder bestehender), Dockerfile, Integration | 49–50 | ⏳ offen |
-| 4 | Agent-Team für eigenen Use Case | 76 | ⏳ offen |
-| 5 | Externer Kritik-Agent via A2A, Docker, Hugging Face | 81 | ⏳ offen |
-| 6 | State und Session untersuchen | 104 | ⏳ offen |
-| 7 | Memory Bank (VertexAIMemoryBank) | 114 | ⏳ offen |
-| 8 | Artifact Service über GCS, Save-/Load-Tools für MD/PDF | 119 | ⏳ offen |
-| 9 | RAG (Vertex AI RAG Engine) oder OKF | 124 | ⏳ offen |
+| # | Aufgabe | Folie | Umsetzung | Status |
+|---|---|---|---|---|
+| 0 | Initial-Setup GCP (Projekt, Budget, ADC, Bucket, API, `.env`) | 5–6 | Projekt `agentic-ai-ops-hs26-ne` angelegt | ⏳ Billing + ADC fehlen |
+| 1 | Summarizer + File-Upload | 29 | `app/agent_repo/summarizer_agent/` | ✅ Code, offline getestet |
+| 2 | `google_search`, `url_context`, `load_web_page` | 44 | im Summarizer | ✅ Code, offline getestet |
+| 3 | Eigener MCP-Server + Docker + Integration | 49–50 | `mcp_servers/arxiv/` (arXiv-API), `McpToolset` im Summarizer und Team | ✅ live gegen arXiv getestet; Docker-Build ungetestet (Docker lief nicht) |
+| 4 | Agent-Team | 76 | `app/agent_repo/research_team/` – graphbasierter Workflow | ✅ offline getestet (3 Tests) |
+| 5 | Externer Kritik-Agent via A2A, Docker, Hugging Face | 81 | `a2a_agents/critic/` + `summarizer_reviewed` (Workflow + `RemoteA2aAgent`) | ✅ A2A end-to-end offline getestet; HF-Deploy offen |
+| 6 | State und Session | 104 | `user:summary_preferences`, `{user:summary_preferences?}` in der Instruction, `output_key="last_summary"`; Session-Log nach jedem Turn | ✅ offline getestet |
+| 7 | Memory Bank | 114 | `preload_memory` + After-Agent-Callback `add_session_to_memory` | ✅ Code; Live-Test braucht GCP |
+| 8 | Artifact Service (GCS), Save/Load MD + PDF | 119 | `save_markdown_artifact`, `save_pdf_artifact`, `load_artifacts` | ✅ offline getestet (In-Memory); GCS braucht GCP |
+| 9 | RAG **oder** OKF | 124 | OKF: `knowledge/okf/` (22 Kurskonzepte) + `app/context/okf/` + Agent «Course Tutor» | ✅ offline getestet |
+
+Tests ohne GCP ausführen:
+
+```bash
+uv run pytest tests -p no:cacheprovider --no-cov
+```
+
+### Aufbau des Agent-Teams (Aufgabe 4)
+
+```
+START → triage → route_request ─"direct"──→ direct_answer
+                               └"research"→ web_researcher ──┐
+                                          └→ paper_researcher ┴→ collect_research (JoinNode)
+collect_research → compile_research → writer → reviewer → review_gate
+review_gate ─"revise"→ writer (max. 1 Revision)   ─"done"→ publish
+```
+
+Graphbasiert, weil die Pfade vorab bekannt sind, die Recherche parallel laufen kann und die
+Review-Schleife deterministisch begrenzt sein soll. Gezeigt werden: `Event(route=…)`,
+parallele Zweige, `JoinNode`, Zyklus, Output-Schemas als Datenverträge, Shared State.
+
+### Abweichungen zu den Folien
+- `RoutedAgent` (Folie 72) gibt es in google-adk 2.16.0 nicht – darum kein Einsatz.
+- `SequentialAgent` ist in ADK 2.16 deprecated; die A2A-Pipeline nutzt `Workflow`.
+- Installiert ist google-adk **2.16.0**, die Prüfung bezieht sich auf **2.14.1**.
 
 ## Was du selbst machen musst (GCP)
 

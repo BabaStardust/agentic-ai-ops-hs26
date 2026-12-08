@@ -76,6 +76,18 @@ RAG_CORPUS: str = os.getenv("RAG_CORPUS", "")
 
 
 # ---------------------------------------------------------------------------
+# Hands-on extensions
+# ---------------------------------------------------------------------------
+
+# Hands-on 3: arXiv MCP server (mcp_servers/arxiv). Streamable HTTP endpoint.
+ARXIV_MCP_URL: str = os.getenv("ARXIV_MCP_URL", "http://localhost:8080/mcp")
+
+# Hands-on 5: external critic agent via A2A (a2a_agents/critic). Base URL of the
+# A2A server, e.g. a Hugging Face Space (https://<user>-<space>.hf.space).
+CRITIC_A2A_URL: str = os.getenv("CRITIC_A2A_URL", "http://localhost:8001")
+
+
+# ---------------------------------------------------------------------------
 # Gemini Enterprise Agent Platform initialization (formerly Vertex AI)
 # ---------------------------------------------------------------------------
 

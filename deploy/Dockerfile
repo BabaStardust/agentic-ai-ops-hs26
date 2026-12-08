@@ -30,6 +30,7 @@ RUN /usr/local/bin/python -m pip install --no-cache-dir uv \
 # Copy application source
 COPY agentic_ai_main.py ./
 COPY app/ ./app/
+COPY knowledge/ ./knowledge/
 
 # Expose the port Cloud Run will route traffic to
 EXPOSE 8080

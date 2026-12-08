@@ -32,6 +32,8 @@ dependencies = [
     "opentelemetry-instrumentation-requests>=0.48b0",
     "beautifulsoup4>=4.15.0",
     "lxml>=6.2.1",
+    "mcp>=1.20",
+    "defusedxml>=0.7.1",
 ]
 
 # Local-only dependencies. `uv sync` installs the dev group by default, so the
