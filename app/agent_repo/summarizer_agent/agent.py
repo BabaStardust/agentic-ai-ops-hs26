@@ -8,6 +8,13 @@ Hands-on 2: web tools ``google_search``, ``url_context`` and ``load_web_page``.
 the model), ``load_web_page`` is a regular function tool executed by the ADK
 runtime. Gemini 3+ models allow combining built-in tools with function calling,
 so no ``bypass_multi_tools_limit`` is needed for the default model.
+
+Security (SSRF): ``load_web_page`` fetches arbitrary URLs chosen by the model,
+so a prompt injection could target internal addresses (e.g. the Cloud Run
+metadata server). Verified for google-adk 2.16.0 (pinned in uv.lock): ADK's
+``_url_validator`` allows only http/https, blocks internal hostnames and
+non-global IPs (incl. NAT64-embedded), pins the resolved IP and does not follow
+redirects. Re-check this when downgrading/upgrading google-adk.
 """
 
 from google.adk.agents import LlmAgent
