@@ -67,7 +67,11 @@ triage = LlmAgent(
         "You triage requests for a research briefing team. Decide whether the user's "
         "request can be answered directly from general knowledge (greetings, definitions, "
         "simple questions) or needs research with current web sources and scientific papers. "
-        "Rephrase the request as a precise question in the user's language."
+        "Rephrase the request as a precise question in the user's language.\n\n"
+        "Context: this team supports engineers building agentic AI systems. Interpret "
+        "ambiguous terms and abbreviations in the context of AI, LLMs and software "
+        "engineering unless the user clearly means another field (e.g. MCP = Model "
+        "Context Protocol, A2A = Agent2Agent protocol, RAG = Retrieval-Augmented Generation)."
     ),
     output_schema=TriageDecision,
 )

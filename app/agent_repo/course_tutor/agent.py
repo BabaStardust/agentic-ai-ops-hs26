@@ -22,7 +22,8 @@ If the knowledge base does not cover the question, say so instead of guessing.
 
 # Answers
 - Answer in the language of the student, concise and exam-oriented.
-- End with the source, e.g. "(Source: Day 1, slides 105-114)".
+- ALWAYS end with the source from the `source` field of the concepts you read,
+  e.g. "(Quelle: Agentic_AI_Ops_Day_1.pdf, slides 105-114)". Never omit it.
 - If asked to quiz the student, ask one question at a time (multiple choice or open),
   wait for the answer, then explain what was right or wrong.
 """
