@@ -4,7 +4,7 @@ Abgabe aller Hands-ons: **3. Januar** (nicht benotet). Initial-Setup war bis 4. 
 
 | # | Aufgabe | Folie | Umsetzung | Status |
 |---|---|---|---|---|
-| 0 | Initial-Setup GCP (Projekt, Budget, ADC, Bucket, API, `.env`) | 5–6 | Projekt `agentic-ai-ops-hs26-ne`, Billing, Budget 50 CHF, ADC, Vertex AI API, Bucket `agentic-ai-eng-agentic-ai-ops-hs26-ne`, `.env` | ✅ erledigt; live getestet: Welcome-Agent antwortet, Summarizer ruft `set_summary_preferences` auf. Weitere Live-Tests offen (Mac schlief während der Tests) |
+| 0 | Initial-Setup GCP (Projekt, Budget, ADC, Bucket, API, `.env`) | 5–6 | Projekt `agentic-ai-ops-hs26-ne`, Billing, Budget 50 CHF, ADC, Vertex AI API, Bucket `agentic-ai-eng-agentic-ai-ops-hs26-ne`, `.env` | ✅ erledigt |
 | 1 | Summarizer + File-Upload | 29 | `app/agent_repo/summarizer_agent/` | ✅ Code, offline getestet |
 | 2 | `google_search`, `url_context`, `load_web_page` | 44 | im Summarizer | ✅ Code, offline getestet |
 | 3 | Eigener MCP-Server + Docker + Integration | 49–50 | `mcp_servers/arxiv/` (arXiv-API), `McpToolset` im Summarizer und Team | ✅ live gegen arXiv getestet; Docker-Build ungetestet (Docker lief nicht) |
@@ -34,6 +34,40 @@ review_gate ─"revise"→ writer (max. 1 Revision)   ─"done"→ publish
 Graphbasiert, weil die Pfade vorab bekannt sind, die Recherche parallel laufen kann und die
 Review-Schleife deterministisch begrenzt sein soll. Gezeigt werden: `Event(route=…)`,
 parallele Zweige, `JoinNode`, Zyklus, Output-Schemas als Datenverträge, Shared State.
+
+### Live-Test mit Gemini (9. Dezember)
+
+| Agent | Ergebnis |
+|---|---|
+| Welcome | ✅ antwortet |
+| Summarizer | ✅ State (Vorgaben), `load_web_page`, arXiv über MCP, PDF-Artefakt im GCS-Bucket, Memory Bank abgefragt |
+| Summarizer in der Web-UI | ✅ Upload-Knopf, Reiter Artefakte/Memory, PDF erscheint im Artefakte-Reiter |
+| Summarizer + Review (A2A) | ✅ externer Kritiker bewertet die Zusammenfassung (4/5 mit Tabelle) |
+| Course Tutor | ✅ sucht und liest OKF-Konzepte, nennt Folienquelle |
+| Research Team | ⚠️ Triage und arXiv-Suche korrekt; Lauf wegen Gemini-Latenz nicht in 10 Min fertig |
+
+Befunde und Korrekturen:
+- Triage deutete «MCP und A2A» biologisch (Chemokin, Adenosin-Rezeptor) → Fachkontext in der Instruction ergänzt.
+- Tutor liess die Quelle weg → Quellenangabe verbindlich gemacht.
+- **Gemini-Latenz:** `gemini-3.5-flash` in `europe-west3` brauchte am 9.12. für eine Antwort «ok»
+  zwischen 6 und 100 Sekunden, ein Aufruf mit Suchresultaten einmal 388 Sekunden. Keine Fehler,
+  keine Quotenablehnung. Teams mit vielen Modellaufrufen sind dadurch langsam.
+- Die Web-UI baut die WebSocket-Verbindung bei langen Antworten teils neu auf und springt dabei
+  auf den Welcome-Agenten zurück (Basis-Code der Dozentin, nicht geändert).
+
+App lokal starten (drei Terminals):
+
+```bash
+uv run python mcp_servers/arxiv/server.py
+```
+
+```bash
+uv run python a2a_agents/critic/server.py
+```
+
+```bash
+uv run uvicorn agentic_ai_main:app --port 8000
+```
 
 ### Abweichungen zu den Folien
 - `RoutedAgent` (Folie 72) gibt es in google-adk 2.16.0 nicht – darum kein Einsatz.
