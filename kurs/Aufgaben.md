@@ -44,7 +44,7 @@ parallele Zweige, `JoinNode`, Zyklus, Output-Schemas als Datenverträge, Shared 
 | Summarizer in der Web-UI | ✅ Upload-Knopf, Reiter Artefakte/Memory, PDF erscheint im Artefakte-Reiter |
 | Summarizer + Review (A2A) | ✅ externer Kritiker bewertet die Zusammenfassung (4/5 mit Tabelle) |
 | Course Tutor | ✅ sucht und liest OKF-Konzepte, nennt Folienquelle |
-| Research Team | ⚠️ Triage und arXiv-Suche korrekt; Lauf wegen Gemini-Latenz nicht in 10 Min fertig |
+| Research Team | ✅ (2. Lauf, 9.12. abends, 283 s): Triage erkennt MCP/A2A als KI-Protokolle, Web- und Paper-Recherche parallel, Writer, Reviewer genehmigt ohne Revision; Briefing mit TL;DR, Erkenntnissen und arXiv-Papers. Erster Lauf scheiterte an der Gemini-Latenz. Test: `scripts/live_research_team.py` |
 
 Befunde und Korrekturen:
 - Triage deutete «MCP und A2A» biologisch (Chemokin, Adenosin-Rezeptor) → Fachkontext in der Instruction ergänzt.
