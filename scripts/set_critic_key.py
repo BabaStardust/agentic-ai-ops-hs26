@@ -29,7 +29,10 @@ def main() -> None:
         client.models.generate_content(model="gemini-3.5-flash", contents="Antworte nur mit: ok")
         print("Key funktioniert.")
     except Exception as exc:  # noqa: BLE001
-        print(f"Prüfung fehlgeschlagen ({type(exc).__name__}). Gespeichert wird trotzdem.")
+        reason = str(exc).replace(key, "<key>")[:120]
+        print(f"Google lehnt den Key ab: {reason}")
+        print("Nichts gespeichert. Einen Key holst du unter https://aistudio.google.com/apikey")
+        return
 
     fd = os.open(TARGET, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as fh:
