@@ -208,6 +208,7 @@ __marimo__/
 
 # Kursmaterial (Folien der Dozentin) nur lokal
 kurs/pdf/
+kurs/privat/
 .DS_Store
 
 # Gemini-API-Key des Kritikers (scripts/set_critic_key.py)
