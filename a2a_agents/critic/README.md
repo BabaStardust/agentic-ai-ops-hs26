@@ -24,7 +24,20 @@ docker build -t summary-critic a2a_agents/critic
 docker run --rm -p 7860:7860 -e GOOGLE_GENAI_USE_VERTEXAI=FALSE -e GOOGLE_API_KEY=<key> summary-critic
 ```
 
-## Hugging Face Space
+## Cloud Run (privat, so deployed)
+
+```bash
+gcloud run deploy summary-critic --source a2a_agents/critic --region europe-west3 \
+  --service-account summary-critic@<projekt>.iam.gserviceaccount.com \
+  --no-allow-unauthenticated --port 7860 --max-instances 2 --memory 512Mi \
+  --set-env-vars "GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=<projekt>,GOOGLE_CLOUD_LOCATION=europe-west3,PUBLIC_HOST=summary-critic-<projektnummer>.europe-west3.run.app,PUBLIC_PORT=443,PUBLIC_PROTOCOL=https"
+```
+
+Einmalig: APIs `run`, `cloudbuild`, `artifactregistry` aktivieren, Service-Account mit
+`roles/aiplatform.user` anlegen, dem Compute-Default-Service-Account `roles/run.builder` geben.
+In der Engine-`.env` nur `CRITIC_A2A_URL` setzen, das ID-Token holt die App selbst.
+
+## Hugging Face Space (braucht inzwischen ein PRO-Abo)
 
 Auf Hugging Face gibt es keine GCP-Credentials (ADC), darum nutzt der Kritiker dort einen
 Gemini-API-Key aus Google AI Studio.

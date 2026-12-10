@@ -9,7 +9,7 @@ Abgabe aller Hands-ons: **3. Januar** (nicht benotet). Initial-Setup war bis 4. 
 | 2 | `google_search`, `url_context`, `load_web_page` | 44 | im Summarizer | ✅ Code, offline getestet |
 | 3 | Eigener MCP-Server + Docker + Integration | 49–50 | `mcp_servers/arxiv/` (arXiv-API), `McpToolset` im Summarizer und Team | ✅ live gegen arXiv getestet; Docker-Build ungetestet (Docker lief nicht) |
 | 4 | Agent-Team | 76 | `app/agent_repo/research_team/` – graphbasierter Workflow | ✅ offline getestet (3 Tests) |
-| 5 | Externer Kritik-Agent via A2A, Docker, Hugging Face | 81 | `a2a_agents/critic/` + `summarizer_reviewed` (Workflow + `RemoteA2aAgent`) | ✅ A2A end-to-end offline getestet; HF-Deploy offen |
+| 5 | Externer Kritik-Agent via A2A, Docker, Hugging Face | 81 | `a2a_agents/critic/` + `summarizer_reviewed` (Workflow + `RemoteA2aAgent`) | ✅ deployed als privater Cloud-Run-Dienst `summary-critic` (statt HF, siehe unten), live end-to-end getestet |
 | 6 | State und Session | 104 | `user:summary_preferences`, `{user:summary_preferences?}` in der Instruction, `output_key="last_summary"`; Session-Log nach jedem Turn | ✅ offline getestet |
 | 7 | Memory Bank | 114 | `preload_memory` + After-Agent-Callback `add_session_to_memory` | ✅ Code; Live-Test braucht GCP |
 | 8 | Artifact Service (GCS), Save/Load MD + PDF | 119 | `save_markdown_artifact`, `save_pdf_artifact`, `load_artifacts` | ✅ offline getestet (In-Memory); GCS braucht GCP |
@@ -42,7 +42,7 @@ parallele Zweige, `JoinNode`, Zyklus, Output-Schemas als Datenverträge, Shared 
 | Welcome | ✅ antwortet |
 | Summarizer | ✅ State (Vorgaben), `load_web_page`, arXiv über MCP, PDF-Artefakt im GCS-Bucket, Memory Bank abgefragt |
 | Summarizer in der Web-UI | ✅ Upload-Knopf, Reiter Artefakte/Memory, PDF erscheint im Artefakte-Reiter |
-| Summarizer + Review (A2A) | ✅ externer Kritiker bewertet die Zusammenfassung (4/5 mit Tabelle) |
+| Summarizer + Review (A2A) | ✅ externer Kritiker bewertet die Zusammenfassung (4/5 mit Tabelle); ab 10.12. gegen den privaten Cloud-Run-Dienst |
 | Course Tutor | ✅ sucht und liest OKF-Konzepte, nennt Folienquelle |
 | Research Team | ✅ (2. Lauf, 9.12. abends, 283 s): Triage erkennt MCP/A2A als KI-Protokolle, Web- und Paper-Recherche parallel, Writer, Reviewer genehmigt ohne Revision; Briefing mit TL;DR, Erkenntnissen und arXiv-Papers. Erster Lauf scheiterte an der Gemini-Latenz. Test: `scripts/live_research_team.py` |
 
@@ -68,6 +68,21 @@ uv run python a2a_agents/critic/server.py
 ```bash
 uv run uvicorn agentic_ai_main:app --port 8000
 ```
+
+### Aufgabe 5: Cloud Run statt Hugging Face (10. Dezember)
+
+Hugging Face verlangt für Docker-Spaces auf Gratis-Hardware inzwischen ein PRO-Abo (402 beim
+Anlegen). Der Kritiker läuft darum als eigener, **privater** Cloud-Run-Dienst in `europe-west3`:
+
+- Dienst `summary-critic`, eigener Service-Account `summary-critic@…` mit `roles/aiplatform.user`,
+  `--no-allow-unauthenticated` (ohne Token 403), `--max-instances 2`, skaliert auf null.
+- Die App erkennt eine `*.run.app`-URL und schickt ein Google-ID-Token mit
+  (`GoogleIdTokenAuth` in `summarizer_reviewed/agent.py`: Metadata-Server auf Cloud Run,
+  lokal `gcloud auth print-identity-token`).
+- Läuft die App selbst auf Cloud Run, braucht ihr Service-Account `roles/run.invoker` auf `summary-critic`.
+- Der A2A-Gedanke bleibt erfüllt: eigener Dienst, eigene Agent Card, Aufruf nur über A2A.
+- Das HF-Skript `scripts/deploy_critic_space.py` bleibt für den Fall eines PRO-Abos.
+  Der Gemini-Key in `.env.critic` dient zum lokalen Test ohne GCP.
 
 ### Abweichungen zu den Folien
 - `RoutedAgent` (Folie 72) gibt es in google-adk 2.16.0 nicht – darum kein Einsatz.
