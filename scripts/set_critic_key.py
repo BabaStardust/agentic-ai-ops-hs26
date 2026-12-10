@@ -29,10 +29,13 @@ def main() -> None:
         client.models.generate_content(model="gemini-3.5-flash", contents="Antworte nur mit: ok")
         print("Key funktioniert.")
     except Exception as exc:  # noqa: BLE001
-        reason = str(exc).replace(key, "<key>")[:120]
-        print(f"Google lehnt den Key ab: {reason}")
-        print("Nichts gespeichert. Einen Key holst du unter https://aistudio.google.com/apikey")
-        return
+        reason = str(exc).replace(key, "<key>")[:160]
+        if getattr(exc, "code", None) in (400, 401, 403):
+            print(f"Google lehnt den Key ab: {reason}")
+            print("Nichts gespeichert. Einen Key holst du unter https://aistudio.google.com/apikey")
+            return
+        print(f"Key ist gültig, aber der Aufruf scheitert: {reason}")
+        print("Gespeichert wird er trotzdem (z. B. Guthaben in AI Studio aufladen).")
 
     fd = os.open(TARGET, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as fh:
