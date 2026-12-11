@@ -87,11 +87,11 @@ async def download_artifact(
 
 @agent_router.get("/memories")
 async def get_memories(
-    agent_id: str = Query(..., description="Agent ID"),
+    agent_id: str = Query("", description="Agent ID (optional: all agents share one memory)"),
     query: str = Query("*", description="Search query for memory facts"),
 ) -> dict:
-    """Return memory facts for the given agent's user scope."""
-    app_name = f"{agent_id}_app"
+    """Return the user's memory facts (one scope shared by all agents)."""
+    app_name = f"{agent_id or 'any'}_app"  # mapped to config.MEMORY_SCOPE by the service
     if memory_bank_handler.service is None:
         return {"memories": [], "error": "Memory bank not available"}
     try:

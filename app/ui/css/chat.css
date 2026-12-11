@@ -15,6 +15,27 @@
   --error-bg: #fef2f2;
   --error-text: #dc2626;
   --sidebar-width: 280px;
+  color-scheme: light;
+}
+
+/* Dark mode: same tokens, tuned to Felico's dark green (#0E2B1C). Set via
+   data-theme on <html> (saved choice or OS setting, see chat.html). */
+:root[data-theme="dark"] {
+  --bg: #0b1510;
+  --surface: #12201a;
+  --primary: #16a34a;
+  --primary-hover: #22c55e;
+  --primary-light: #14361f;
+  --text: #e6ece8;
+  --muted: #9aa8a0;
+  --border: #25382d;
+  --user-bg: #1b2b22;
+  --user-text: #e6ece8;
+  --agent-bg: #123020;
+  --agent-text: #86efac;
+  --error-bg: #3a1616;
+  --error-text: #f87171;
+  color-scheme: dark;
 }
 
 /* ── Reset ────────────────────────────────────────────────── */
@@ -52,6 +73,33 @@ header .sidebar-toggle {
 }
 
 header h1 { font-size: 1.25rem; font-weight: 600; }
+
+/* ── Branding (Felico logo, one variant per theme) ────────── */
+header h1.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-logo { height: 40px; width: auto; display: block; margin: -6px 0; }
+.brand-logo-dark { display: none; }
+[data-theme="dark"] .brand-logo-light { display: none; }
+[data-theme="dark"] .brand-logo-dark { display: block; }
+
+/* ── Dark mode toggle ─────────────────────────────────────── */
+.theme-toggle {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1.2;
+  margin-left: 12px;
+}
+.theme-toggle:hover { background: var(--user-bg); }
+.theme-icon-light { display: none; }
+[data-theme="dark"] .theme-icon-dark { display: none; }
+[data-theme="dark"] .theme-icon-light { display: inline; }
 
 header .status {
   margin-left: auto;
@@ -868,6 +916,13 @@ header .status .dot.connected { background: #22c55e; }
   font-size: 0.82rem;
   border-radius: 8px;
   padding: 8px 16px;
+}
+
+/* Sent while another message was still running: waits in the queue */
+.message.queued .message-body { opacity: 0.6; }
+.message.queued .author::after {
+  content: " \00B7 \23F3 waiting";
+  font-weight: normal;
 }
 
 .message .author {

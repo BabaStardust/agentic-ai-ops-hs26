@@ -1,10 +1,12 @@
 """Handler for agent team management and orchestration."""
 
 from collections.abc import AsyncGenerator
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 
 import structlog
 
+from google.adk.agents.run_config import RunConfig, StreamingMode
 from google.adk.runners import Runner
 from google.genai.types import Content, Part
 
@@ -33,6 +35,20 @@ def upload_artifact_name(name: str) -> str:
     """Artifact name for an uploaded file: user-scoped, without any path."""
     base = PurePosixPath(name.replace("\\", "/")).name.strip() or "file"
     return f"{USER_ARTIFACT_PREFIX}{base}"
+
+
+@dataclass(frozen=True)
+class TurnTarget:
+    """Where a chat message goes, fixed when it is queued.
+
+    The user may switch agent or session while earlier messages still wait or
+    run; each message keeps the agent, session and runner it was sent to.
+    """
+
+    agent_id: str
+    session_id: str
+    runner: Runner
+    state_delta: dict | None = None
 
 
 class AgentTeamHandler:
@@ -117,6 +133,15 @@ class AgentTeamHandler:
         logger.info("Created new session", agent_id=self.agent_id, session_id=self.session_id)
         return self.session_id
 
+    async def current_history(self) -> list[dict]:
+        """Chat history of the active session (answers that arrived while it was not shown)."""
+        if not self.agent_id or not self.session_id:
+            return []
+        session = await self._session_handler.get_agent_session(
+            app_name=f"{self.agent_id}_app", agent_id=self.agent_id, session_id=self.session_id
+        )
+        return session_history(session) if session else []
+
     async def switch_session(self, session_id: str) -> list[dict]:
         """Continue an earlier session of the current agent; returns its chat history."""
         if not self.agent_id:
@@ -193,13 +218,13 @@ class AgentTeamHandler:
 
         return Content(parts=parts, role="user")
 
-    async def _log_session(self) -> None:
-        """Fetch the current session and log it in a structured way."""
+    async def _log_session(self, agent_id: str, session_id: str) -> None:
+        """Fetch the session and log it in a structured way."""
         try:
             session = await self._session_handler.service.get_session(
-                app_name=f"{self.agent_id}_app",
+                app_name=f"{agent_id}_app",
                 user_id=config.USER_ID,
-                session_id=self.session_id,
+                session_id=session_id,
             )
             if session is None:
                 return
@@ -239,7 +264,7 @@ class AgentTeamHandler:
                 "Received response from agent team",
                 response_length=len(final_response_text),
             )
-            await self._log_session()
+            await self._log_session(self.agent_id, self.session_id)
             return final_response_text
 
         except Exception as e:
@@ -249,11 +274,23 @@ class AgentTeamHandler:
             )
             raise
 
+    def prepare_turn(self, user_query: str, files: list[dict] | None = None) -> TurnTarget:
+        """Bind a message to the current agent and session (call when it is queued)."""
+        if not self.runner or not self.session_id or not self.agent_id:
+            raise RuntimeError("Agent team runner has not been created yet.")
+        return TurnTarget(
+            agent_id=self.agent_id,
+            session_id=self.session_id,
+            runner=self.runner,
+            state_delta=self._title_delta(user_query, files),
+        )
+
     async def stream_agent_response(
         self,
         user_query: str,
         *,
         files: list[dict] | None = None,
+        target: TurnTarget | None = None,
     ) -> AsyncGenerator[dict, None]:
         """Stream events from the agent runner via run_async.
 
@@ -263,35 +300,58 @@ class AgentTeamHandler:
         Args:
             user_query: The user's text message.
             files: Optional list of dicts with keys ``name``, ``mime``, ``data`` (bytes).
+            target: Agent/session the message was sent to (``prepare_turn``);
+                defaults to the current one.
         """
-        if not self.runner or not self.session_id:
-            raise RuntimeError("Agent team runner has not been created yet.")
-
+        target = target or self.prepare_turn(user_query, files)
         user_message = self._build_user_content(user_query, files)
+        # Text streamed so far per author. With SSE the model's partial events
+        # carry only the new chunk; the UI shows the text so far, so it is
+        # accumulated here. The closing non-partial event holds the whole text.
+        streamed: dict[str, str] = {}
+        # Parallel agents (research team) stream at the same time; only one is
+        # shown live so the bubble does not flicker between their texts.
+        live: str | None = None
 
         try:
-            async for event in self.runner.run_async(
+            async for event in target.runner.run_async(
                 user_id=config.USER_ID,
-                session_id=self.session_id,
+                session_id=target.session_id,
                 new_message=user_message,
-                state_delta=self._title_delta(user_query, files),
+                state_delta=target.state_delta,
+                run_config=RunConfig(streaming_mode=StreamingMode.SSE),
             ):
-                # Extract text from event content parts
+                # Extract text from event content parts (thoughts are not shown)
                 if event.content and event.content.parts:
                     text = "".join(
-                        part.text for part in event.content.parts if part.text
+                        part.text for part in event.content.parts if part.text and not part.thought
                     )
-                    if text:
-                        yield {
-                            "type": "final" if event.is_final_response() else "partial",
-                            "author": event.author or "agent",
-                            "content": text,
-                        }
+                    if not text:
+                        continue
+                    author = event.author or "agent"
+                    if event.partial:
+                        streamed[author] = streamed.get(author, "") + text
+                        if live in (None, author):
+                            live = author
+                            yield {"type": "partial", "author": author, "content": streamed[author]}
+                        continue
+                    streamed.pop(author, None)
+                    if live == author:
+                        live = None
+                    # "notice": a message shown as its own bubble while the turn
+                    # continues (e.g. the YouTube agent's confirmation).
+                    is_notice = (event.custom_metadata or {}).get("ui") == "notice"
+                    yield {
+                        "type": "notice" if is_notice
+                        else "final" if event.is_final_response() else "partial",
+                        "author": author,
+                        "content": text,
+                    }
 
         except Exception as e:
             logger.error("Streaming error", error=str(e))
             yield {"type": "error", "author": "system", "content": str(e)}
             return
 
-        await self._log_session()
+        await self._log_session(target.agent_id, target.session_id)
     

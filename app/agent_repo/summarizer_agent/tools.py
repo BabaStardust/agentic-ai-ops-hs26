@@ -3,8 +3,6 @@
 Hands-on 6 (state & session): ``set_summary_preferences`` / ``get_summary_preferences``
     store user preferences as ``user:`` state (shared across the user's sessions);
     the instruction reads them via ``{user:summary_preferences?}``.
-Hands-on 7 (memory bank): ``save_session_to_memory`` (after-agent callback) sends
-    the session to the Memory Bank; ``preload_memory`` retrieves memories each turn.
 Hands-on 8 (artifact service): ``save_markdown_artifact`` / ``save_pdf_artifact``
     store summaries as versioned artifacts in GCS; ``load_artifacts`` reads them.
 """
@@ -15,7 +13,6 @@ import re
 
 import structlog
 from fpdf import FPDF
-from google.adk.agents.callback_context import CallbackContext
 from google.adk.tools import ToolContext
 from google.genai import types
 
@@ -59,21 +56,6 @@ def set_summary_preferences(
 def get_summary_preferences(tool_context: ToolContext) -> dict:
     """Return the user's stored summary preferences (empty if none were set)."""
     return {"summary_preferences": tool_context.state.get(PREFERENCES_KEY) or {}}
-
-
-# ---------------------------------------------------------------------------
-# Hands-on 7 – memory bank
-# ---------------------------------------------------------------------------
-
-async def save_session_to_memory(callback_context: CallbackContext) -> None:
-    """After-agent callback: send the session to the Memory Bank (if configured)."""
-    try:
-        await callback_context.add_session_to_memory()
-    except ValueError:
-        # No memory service (e.g. GOOGLE_GENAI_USE_ENTERPRISE=FALSE) – nothing to do.
-        return
-    except Exception:
-        logger.warning("Failed to add session to memory", exc_info=True)
 
 
 # ---------------------------------------------------------------------------

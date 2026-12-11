@@ -10,6 +10,8 @@ from google.adk.workflow import BaseNode
 
 from app.agent_repo.course_tutor import course_tutor
 from app.agent_repo.greeting_agent import greeting_agent
+from app.agent_repo.rag_agent import rag_agent
+from app.agent_repo.youtube_agent import youtube_agent
 from app.agent_repo.research_team import research_team
 from app.agent_repo.summarizer_agent import summarizer_agent
 from app.agent_repo.summarizer_reviewed import summarizer_reviewed
@@ -29,13 +31,12 @@ AGENT_REGISTRY: dict[str, dict] = {
         "description": "Summarizes texts, uploads, web pages and arXiv papers.",
         "icon": "📝",
         "has_artifacts": True,
-        "has_memory": True,
     },
     # Hands-on 4
     "research_team": {
         "agent": research_team,
         "label": "Research Team",
-        "description": "Graph workflow: triage, parallel web/paper/OKF research, writer, reviewer.",
+        "description": "Graph workflow: triage, parallel web/paper/OKF/RAG research, writer, reviewer.",
         "icon": "🧭",
     },
     # Hands-on 5
@@ -52,6 +53,22 @@ AGENT_REGISTRY: dict[str, dict] = {
         "description": "Exam tutor answering from the OKF course knowledge base.",
         "icon": "🎓",
     },
+    # Hands-on 9 (RAG variant): RAG Engine corpus RAG_Zuerich
+    "rag_agent": {
+        "agent": rag_agent,
+        "label": "Dokumente (RAG)",
+        "description": "Answers from the RAG Engine corpus RAG_Zuerich; manage documents in the RAG tab.",
+        "icon": "📚",
+        "has_rag": True,
+    },
+    # YouTube videos -> Gemini summary -> RAG corpus
+    "youtube_agent": {
+        "agent": youtube_agent,
+        "label": "YouTube Research",
+        "description": "Send a YouTube link: summary with timestamps, stored in the RAG corpus.",
+        "icon": "📺",
+        "has_rag": True,
+    },
 }
 
 
@@ -66,7 +83,8 @@ def list_agents() -> list[dict]:
 
     The UI also understands the optional flags ``has_artifacts``,
     ``has_memory`` and ``has_rag``; when set to True it shows the
-    corresponding panel for that agent.
+    corresponding panel for that agent. ``has_memory`` is set for every
+    agent: the Memory Bank is connected to all of them (MemoryPlugin).
     """
     return [
         {
@@ -74,9 +92,10 @@ def list_agents() -> list[dict]:
             "label": meta["label"],
             "description": meta["description"],
             "icon": meta["icon"],
+            "has_memory": True,
             **{
                 flag: True
-                for flag in ("has_artifacts", "has_memory", "has_rag")
+                for flag in ("has_artifacts", "has_rag")
                 if meta.get(flag)
             },
         }

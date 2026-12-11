@@ -1,4 +1,4 @@
-"""Offline tests for the research team workflow (Hands-on 4, OKF branch from Hands-on 9).
+"""Offline tests for the research team workflow (Hands-on 4, OKF and RAG branches from Hands-on 9).
 
 A fake LLM replaces Gemini, so routing, parallel branches, the JoinNode and the
 review cycle can be tested without GCP credentials. The arXiv MCP server is not
@@ -44,6 +44,8 @@ class FakeLlm(BaseLlm):
             name, text = "web_researcher", "- A2A is an agent protocol (https://a2a-protocol.org)"
         elif "Find the 3-5" in system:
             name, text = "paper_researcher", "- Paper X (2025)"
+        elif "document corpus (RAG Engine)" in system:
+            name, text = "rag_researcher", "- Zurich runs an A2A pilot (RAG: zuerich.pdf)"
         elif "internal knowledge base (OKF)" in system:
             name = "knowledge_researcher"
             results = [
@@ -95,7 +97,7 @@ async def test_research_path_with_one_revision(monkeypatch):
     texts, state = await _run(fake, monkeypatch)
 
     assert fake.calls[0] == "triage"
-    assert {"web_researcher", "paper_researcher", "knowledge_researcher"} <= set(fake.calls)
+    assert {"web_researcher", "paper_researcher", "knowledge_researcher", "rag_researcher"} <= set(fake.calls)
     assert fake.calls.count("writer") == 2  # rejected once -> one revision
     assert fake.calls.count("reviewer") == 2
     assert "direct_answer" not in fake.calls
@@ -103,6 +105,7 @@ async def test_research_path_with_one_revision(monkeypatch):
     assert "Paper X" in state["research_notes"] and "a2a-protocol" in state["research_notes"]
     # The OKF branch used the real knowledge base: search_concepts found the a2a concept.
     assert "(OKF: a2a)" in state["research_notes"]
+    assert "## Document corpus (RAG)" in state["research_notes"] and "(RAG: zuerich.pdf)" in state["research_notes"]
     assert any("Draft 2" in t and "Reviewed briefing" in t for t in texts)
 
 

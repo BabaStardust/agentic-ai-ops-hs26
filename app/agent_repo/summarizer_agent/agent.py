@@ -5,7 +5,7 @@ Hands-on 1: simple summarizer agent with file upload (the UI shows the upload
 Hands-on 2: web tools ``google_search``, ``url_context`` and ``load_web_page``.
 Hands-on 3: arXiv MCP server via ``McpToolset`` (Streamable HTTP).
 Hands-on 6: user preferences in session state, last summary via ``output_key``.
-Hands-on 7: Memory Bank via ``preload_memory`` + after-agent callback.
+Hands-on 7: Memory Bank – now for all agents via ``MemoryPlugin`` (app/context/memory).
 Hands-on 8: Markdown/PDF artifacts via ``save_*_artifact`` + ``load_artifacts``.
 
 ``google_search`` and ``url_context`` are Gemini built-in tools (executed inside
@@ -25,7 +25,7 @@ redirects. Re-check this when downgrading/upgrading google-adk.
 """
 
 from google.adk.agents import LlmAgent
-from google.adk.tools import google_search, load_artifacts, preload_memory, url_context
+from google.adk.tools import google_search, load_artifacts, url_context
 from google.adk.tools.load_web_page import load_web_page
 from google.adk.tools.mcp_tool import McpToolset
 from google.adk.tools.mcp_tool.mcp_session_manager import StreamableHTTPConnectionParams
@@ -36,7 +36,6 @@ from app.agent_repo.summarizer_agent.tools import (
     get_summary_preferences,
     save_markdown_artifact,
     save_pdf_artifact,
-    save_session_to_memory,
     set_summary_preferences,
 )
 
@@ -69,15 +68,13 @@ def create_summarizer_agent(name: str = "summarizer_agent") -> LlmAgent:
             # Hands-on 6 – state
             set_summary_preferences,
             get_summary_preferences,
-            # Hands-on 7 – memory
-            preload_memory,
+            # Hands-on 7 – memory: read and written by MemoryPlugin for every agent
             # Hands-on 8 – artifacts
             save_markdown_artifact,
             save_pdf_artifact,
             load_artifacts,
         ],
         output_key="last_summary",
-        after_agent_callback=save_session_to_memory,
     )
 
 

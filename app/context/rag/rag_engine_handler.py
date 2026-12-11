@@ -1,7 +1,13 @@
 """RAG engine handler – manages an Agent Platform RAG corpus for document retrieval.
 
 Auto-provisions a RAG corpus on first use if ``RAG_CORPUS`` is not set.
-Provides helpers for importing files and listing documents.
+Provides helpers for importing files, listing documents and retrieving chunks.
+
+RAG Engine is regional: all calls go to the region of the corpus, which is
+taken from ``RAG_CORPUS`` (e.g. ``europe-west6`` for RAG_Zuerich) and may differ
+from ``GOOGLE_CLOUD_LOCATION`` where Gemini runs. Retrieval therefore happens in
+a custom tool (``rag_tools.search_documents``) rather than Gemini's built-in
+retrieval, which would need the corpus in the model's region.
 
 Uses the ``agentplatform`` client (``client.rag``), which replaces the
 deprecated ``vertexai.preview.rag`` module.
@@ -10,10 +16,15 @@ deprecated ``vertexai.preview.rag`` module.
 from __future__ import annotations
 
 import asyncio
+import json
+import re
 import threading
 from functools import cache
 
 import agentplatform
+import google.auth
+import google.auth.transport.requests
+import httpx
 import structlog
 from agentplatform import types
 from google.genai import types as genai_types
@@ -25,14 +36,23 @@ logger = structlog.get_logger(__name__)
 _DISPLAY_NAME = "agentic-ai-engineering-rag"
 
 
+_CORPUS_LOCATION = re.compile(r"^projects/[^/]+/locations/([^/]+)/ragCorpora/[^/]+$")
+
+
+def corpus_location() -> str:
+    """Region of the configured corpus, else ``GOOGLE_CLOUD_LOCATION``."""
+    match = _CORPUS_LOCATION.match(config.RAG_CORPUS.strip())
+    return match.group(1) if match else config.GOOGLE_CLOUD_LOCATION
+
+
 @cache
+def _client(location: str):
+    return agentplatform.Client(project=config.GOOGLE_CLOUD_PROJECT, location=location)
+
+
 def _rag():
-    """Return the RAG API module bound to ``GOOGLE_CLOUD_LOCATION`` (RAG Engine is regional)."""
-    client = agentplatform.Client(
-        project=config.GOOGLE_CLOUD_PROJECT,
-        location=config.GOOGLE_CLOUD_LOCATION,
-    )
-    return client.rag
+    """Return the RAG API module bound to the corpus region (RAG Engine is regional)."""
+    return _client(corpus_location()).rag
 
 
 def _get_or_create_corpus() -> str | None:
@@ -41,8 +61,12 @@ def _get_or_create_corpus() -> str | None:
     Returns ``None`` if corpus creation fails.
     """
     if config.RAG_CORPUS:
-        logger.info("Using configured RAG corpus", rag_corpus=config.RAG_CORPUS)
-        return config.RAG_CORPUS
+        logger.info(
+            "Using configured RAG corpus",
+            rag_corpus=config.RAG_CORPUS,
+            location=corpus_location(),
+        )
+        return config.RAG_CORPUS.strip()
 
     if not config.USE_ENTERPRISE:
         logger.info("RAG disabled (GOOGLE_GENAI_USE_ENTERPRISE=FALSE)")
@@ -202,6 +226,76 @@ class RagEngineHandler:
         except Exception as e:
             logger.error("Failed to list RAG files", error=str(e))
             return []
+
+    def _retrieve_sync(self, query: str, top_k: int) -> list[dict]:
+        """Synchronous implementation of retrieval."""
+        response = _rag().retrieve_contexts(
+            vertex_rag_store=genai_types.VertexRagStore(
+                rag_resources=[genai_types.VertexRagStoreRagResource(rag_corpus=self._corpus_name)],
+            ),
+            query=types.RagQuery(text=query, similarity_top_k=top_k),
+        )
+        contexts = response.contexts.contexts if response.contexts else None
+        return [
+            {
+                "source": c.source_display_name or c.source_uri or "",
+                "text": c.text or "",
+                "score": c.score,
+            }
+            for c in contexts or []
+        ]
+
+    async def retrieve(self, query: str, top_k: int = 5) -> list[dict]:
+        """Return the ``top_k`` chunks most similar to *query* (source, text, score).
+
+        Raises:
+            RuntimeError: if no corpus is available.
+        """
+        if not self.available:
+            raise RuntimeError("RAG corpus not available")
+        return await asyncio.to_thread(self._retrieve_sync, query, top_k)
+
+    def _upload_text_sync(self, display_name: str, text: str) -> str:
+        """Synchronous implementation of upload_text: one multipart REST request.
+
+        Not ``client.rag.upload_file``: the RAG upload endpoint answers without the
+        ``x-goog-upload-status`` header that the SDK's resumable upload waits for,
+        so the SDK re-sends the file again and again (each attempt creates a
+        RagFile) and never returns.
+        """
+        credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+        credentials.refresh(google.auth.transport.requests.Request())
+        url = (
+            f"https://{corpus_location()}-aiplatform.googleapis.com/upload/v1/"
+            f"{self._corpus_name}/ragFiles:upload"
+        )
+        metadata = {"rag_file": {"display_name": display_name}}
+        response = httpx.post(
+            url,
+            headers={
+                "Authorization": f"Bearer {credentials.token}",
+                "X-Goog-Upload-Protocol": "multipart",
+            },
+            files={
+                "metadata": (None, json.dumps(metadata), "application/json"),
+                "file": (display_name, text.encode("utf-8"), "text/markdown"),
+            },
+            timeout=900,
+        )
+        response.raise_for_status()
+        rag_file = response.json().get("ragFile", {})
+        logger.info("Uploaded text to RAG corpus", file=rag_file.get("name"), display_name=display_name)
+        return rag_file.get("name", "")
+
+    async def upload_text(self, display_name: str, text: str) -> str:
+        """Add a Markdown document to the corpus; returns the RagFile resource name.
+
+        Raises:
+            RuntimeError: if no corpus is available.
+        """
+        if not self.available:
+            raise RuntimeError("RAG corpus not available")
+        return await asyncio.to_thread(self._upload_text_sync, display_name, text)
 
     def _delete_file_sync(self, file_name: str) -> dict:
         """Synchronous implementation of file deletion."""

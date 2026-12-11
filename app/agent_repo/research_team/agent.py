@@ -1,16 +1,18 @@
-"""Research briefing team – graph-based workflow (Hands-on 4, OKF from Hands-on 9).
+"""Research briefing team – graph-based workflow (Hands-on 4, OKF and RAG from Hands-on 9).
 
 Use case: a user asks about a topic. Simple questions get a direct answer.
-Research questions are investigated in parallel on the web, on arXiv and in the
-team's own OKF knowledge base (``knowledge/okf/``, custom function tools), then
-written up as a briefing that a reviewer checks (with at most one revision).
+Research questions are investigated in parallel on the web, on arXiv, in the
+team's own OKF knowledge base (``knowledge/okf/``) and in the RAG Engine corpus
+RAG_Zuerich (both via custom function tools), then written up as a briefing that
+a reviewer checks (with at most one revision).
 
 Graph::
 
     START -> triage -> route_request --"direct"---> direct_answer
                                     \\--"research"-> web_researcher       --\\
                                                  |-> paper_researcher     --> collect_research (JoinNode)
-                                                 \\-> knowledge_researcher -/
+                                                 |-> knowledge_researcher -/
+                                                 \\-> rag_researcher -------/
     collect_research -> compile_research -> writer -> reviewer -> review_gate
     review_gate --"revise"--> writer            (cycle, max MAX_REVISIONS)
     review_gate --"done"----> publish
@@ -37,6 +39,7 @@ from pydantic import BaseModel, Field
 from app import config
 from app.agent_repo.summarizer_agent.agent import arxiv_toolset
 from app.context.okf.okf_tools import OKF_TOOLS
+from app.context.rag.rag_tools import RAG_TOOLS
 
 MAX_REVISIONS = 1
 
@@ -124,6 +127,20 @@ knowledge_researcher = LlmAgent(
     tools=OKF_TOOLS,
 )
 
+rag_researcher = LlmAgent(
+    name="rag_researcher",
+    model=config.DEFAULT_LLM_MODEL,
+    description="Searches the team's document corpus (RAG Engine).",
+    instruction=(
+        "Search the team's document corpus (RAG Engine) with search_documents, using the "
+        "key terms of the question; search once more with other terms if the hits do not "
+        "fit. Return 3-6 key findings as bullet points, each ending with its source "
+        "document in brackets, e.g. \"(RAG: bericht.pdf)\". Report only what the chunks "
+        "say. If the corpus is empty, unavailable or has nothing relevant, say so in one sentence."
+    ),
+    tools=RAG_TOOLS,
+)
+
 writer = LlmAgent(
     name="writer",
     model=config.DEFAULT_LLM_MODEL,
@@ -170,7 +187,9 @@ def compile_research(ctx: Context, node_input: dict) -> str:
         "## Scientific papers\n"
         f"{node_input.get('paper_researcher', '(none)')}\n\n"
         "## Internal knowledge base (OKF)\n"
-        f"{node_input.get('knowledge_researcher', '(none)')}"
+        f"{node_input.get('knowledge_researcher', '(none)')}\n\n"
+        "## Document corpus (RAG)\n"
+        f"{node_input.get('rag_researcher', '(none)')}"
     )
     ctx.state["research_notes"] = notes
     ctx.state["review_feedback"] = ""
@@ -201,15 +220,17 @@ collect_research = JoinNode(name="collect_research")
 
 research_team = Workflow(
     name="research_team",
-    description="Research briefing team: triage, parallel web, paper and OKF research, writer, reviewer.",
+    description="Research briefing team: triage, parallel web, paper, OKF and RAG research, writer, reviewer.",
     edges=[
         ("START", triage, route_request),
         (route_request, {"direct": direct_answer, "research": web_researcher}),
         (route_request, {"research": paper_researcher}),
         (route_request, {"research": knowledge_researcher}),
+        (route_request, {"research": rag_researcher}),
         (web_researcher, collect_research),
         (paper_researcher, collect_research),
         (knowledge_researcher, collect_research),
+        (rag_researcher, collect_research),
         (collect_research, compile_research, writer, reviewer, review_gate),
         (review_gate, {"revise": writer, "done": publish}),
     ],

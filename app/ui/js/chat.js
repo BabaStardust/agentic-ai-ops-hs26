@@ -46,6 +46,8 @@ let reconnectAttempts = 0;
 let pendingAgentSwitch = false;  // true when the user explicitly requested a switch
 let currentSessionId = null;
 let currentSessionTitle = "";
+let inFlight = {};   // session id -> messages sent but not done (queued or running)
+let clientSeq = 0;   // ids that tie a sent message to its "started" event
 const MAX_RECONNECT_ATTEMPTS = 10;
 const BASE_RECONNECT_DELAY = 1000;  // ms
 
@@ -182,35 +184,36 @@ function artifactIcon(filename) {
   return "\uD83D\uDCCE";
 }
 
+// ── Dark mode ───────────────────────────────────────────────────────
+
+/** Switch between light and dark theme and remember the choice. */
+function toggleTheme() {
+  var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  try { localStorage.setItem("theme", next); } catch (e) {}
+}
+
 // ── Memory listing ──────────────────────────────────────────────────
 
 /**
  * Memory is always shown at the top of the sidebar, independent of the
- * selected agent: it collects the facts of every agent with a memory bank.
+ * selected agent: all agents share one Memory Bank scope (MemoryPlugin).
  */
 async function loadMemories() {
-  var memoryAgents = agents.filter(function (a) { return a.has_memory; });
-  if (memoryAgents.length === 0) {
+  if (!agents.some(function (a) { return a.has_memory; })) {
     renderMemoryList([], "No agent has a memory bank.");
     return;
   }
-  var all = [];
-  var errors = [];
-  await Promise.all(memoryAgents.map(async function (agent) {
-    try {
-      var resp = await fetch("/api/v1/memories?agent_id=" + encodeURIComponent(agent.id));
-      var data = await resp.json();
-      if (data.error) errors.push(data.error);
-      (data.memories || []).forEach(function (m) {
-        all.push({ text: m.text, timestamp: m.timestamp, agent: agent });
-      });
-    } catch (e) {
-      console.error("Failed to load memories:", e);
-      errors.push(e.message);
-    }
-  }));
-  all.sort(function (a, b) { return String(b.timestamp).localeCompare(String(a.timestamp)); });
-  renderMemoryList(all, errors.length && all.length === 0 ? "Memory not available." : null, memoryAgents.length > 1);
+  try {
+    var resp = await fetch("/api/v1/memories");
+    var data = await resp.json();
+    var all = data.memories || [];
+    all.sort(function (a, b) { return String(b.timestamp).localeCompare(String(a.timestamp)); });
+    renderMemoryList(all, data.error && all.length === 0 ? "Memory not available." : null, false);
+  } catch (e) {
+    console.error("Failed to load memories:", e);
+    renderMemoryList([], "Memory not available.", false);
+  }
 }
 
 function toggleMemoryBox() {
@@ -363,6 +366,9 @@ function connect() {
 
   ws.onclose = function () {
     statusDot.classList.remove("connected");
+    inFlight = {};
+    typingEl.classList.remove("visible");
+    chatContainer.querySelectorAll(".message.queued").forEach(function (el) { el.classList.remove("queued"); });
     sendBtn.disabled = true;
 
     if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
@@ -394,31 +400,48 @@ function handleServerMessage(data) {
     highlightAgent(data.agent_id);
     if (data.session_id) setCurrentSession(data.session_id, null);
 
-    // On first connect, silently prompt the greeting agent for a hello
+    // First connect: greet with a static intro (no model call, no waiting)
     if (isFirstConnect) {
       isFirstConnect = false;
-      typingEl.classList.add("visible");
-      sendBtn.disabled = true;
-      userInput.disabled = true;
-      ws.send(JSON.stringify({ action: "message", message: "Hello!" }));
+      showIntro(data.agent_id);
+      updateBusy();
       return;
     }
 
-    // User-initiated agent switch: show notification and prompt intro
+    // User-initiated agent switch: notification plus static intro
     if (pendingAgentSwitch) {
       pendingAgentSwitch = false;
       var agentMeta = agents.find(function (a) { return a.id === data.agent_id; });
       var name = agentMeta ? agentMeta.label : data.agent_id;
+      // Show the agent's own session (incl. answers that arrived meanwhile)
+      var history = data.history || [];
+      if (history.length) renderHistory(history, true);
       appendMessage("system", "System", "\uD83E\uDD16 Switched to " + name + " Agent");
-
-      typingEl.classList.add("visible");
-      sendBtn.disabled = true;
-      userInput.disabled = true;
-      ws.send(JSON.stringify({ action: "message", message: "Hello! Please introduce yourself briefly." }));
-      return;
+      if (!history.length) showIntro(data.agent_id);
     }
 
     // Silent reconnect: don't show "Switched to" or re-greet
+    currentAgentBubble = null;
+    updateBusy();
+    sendBtn.disabled = false;
+    userInput.disabled = false;
+    userInput.focus();
+    return;
+  }
+
+  // Turn bookkeeping. Events of a session that is not shown are only counted:
+  // the answer is in that session's history when the user switches back.
+  if (data.type === "queued") return;
+  if (data.type === "done" && data.session_id) {
+    inFlight[data.session_id] = Math.max(0, (inFlight[data.session_id] || 0) - 1);
+  }
+  if (data.session_id && data.session_id !== currentSessionId) return;
+
+  if (data.type === "started") {
+    var queuedEl = data.client_id && chatContainer.querySelector('[data-client-id="' + data.client_id + '"]');
+    if (queuedEl) queuedEl.classList.remove("queued");
+    currentAgentBubble = null;
+    typingEl.classList.add("visible");
     return;
   }
 
@@ -426,7 +449,7 @@ function handleServerMessage(data) {
     highlightAgent(data.agent_id);
     setCurrentSession(data.session_id, null);
     renderHistory(data.history || []);
-    typingEl.classList.remove("visible");
+    updateBusy();
     sendBtn.disabled = false;
     userInput.disabled = false;
     userInput.focus();
@@ -435,11 +458,8 @@ function handleServerMessage(data) {
   }
 
   if (data.type === "done") {
-    typingEl.classList.remove("visible");
     currentAgentBubble = null;
-    sendBtn.disabled = false;
-    userInput.disabled = false;
-    userInput.focus();
+    updateBusy();
     // Refresh artifact list if currently viewing the artifacts panel
     if (panelArtifacts.style.display !== "none") {
       loadArtifacts();
@@ -451,10 +471,16 @@ function handleServerMessage(data) {
 
   if (data.type === "error") {
     appendMessage("error", "System", data.content);
-    typingEl.classList.remove("visible");
     currentAgentBubble = null;
-    sendBtn.disabled = false;
-    userInput.disabled = false;
+    return;
+  }
+
+  // notice – its own bubble; the turn goes on, so keep the typing indicator
+  if (data.type === "notice") {
+    appendMessage("agent", friendlyAgentName(data.author), data.content, data.author);
+    currentAgentBubble = null;
+    typingEl.classList.add("visible");
+    chatContainer.scrollTop = chatContainer.scrollHeight;
     return;
   }
 
@@ -466,6 +492,9 @@ function handleServerMessage(data) {
   } else {
     var contentNode = currentAgentBubble.querySelector(".content");
     contentNode.innerHTML = renderMarkdown(data.content);
+    // In a team the bubble shows whichever agent is writing now
+    var authorNode = currentAgentBubble.querySelector(".author");
+    if (authorNode) authorNode.textContent = friendlyAgentName(data.author);
   }
 
   chatContainer.scrollTop = chatContainer.scrollHeight;
@@ -490,8 +519,18 @@ function sendMessage() {
     setCurrentSessionTitle(t.length > 60 ? t.slice(0, 60) + "\u2026" : t);
   }
 
+  // Already busy in this session? Then this message waits in the queue.
+  var busy = (inFlight[currentSessionId] || 0) > 0;
+  var clientId = "m" + (++clientSeq);
+  var userEl = chatContainer.lastElementChild;
+  if (userEl) {
+    userEl.dataset.clientId = clientId;
+    if (busy) userEl.classList.add("queued");
+  }
+  inFlight[currentSessionId] = (inFlight[currentSessionId] || 0) + 1;
+
   // Build payload
-  var payload = { action: "message", message: text || "" };
+  var payload = { action: "message", message: text || "", client_id: clientId };
   if (hasFiles) {
     payload.files = pendingFiles.map(function (f) {
       return { name: f.name, mime: f.mime, data: f.base64 };
@@ -501,10 +540,26 @@ function sendMessage() {
 
   userInput.value = "";
   clearPendingFiles();
-  sendBtn.disabled = true;
-  userInput.disabled = true;
   typingEl.classList.add("visible");
+  userInput.focus();
   chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+/** Typing indicator: on while the shown session has messages queued or running. */
+function updateBusy() {
+  typingEl.classList.toggle("visible", (inFlight[currentSessionId] || 0) > 0);
+}
+
+/** Static agent intro from the registry – instant, no model call. */
+function showIntro(agentId) {
+  var agentMeta = agents.find(function (a) { return a.id === agentId; });
+  if (!agentMeta) return;
+  appendMessage(
+    "agent",
+    agentMeta.label + " Agent",
+    "\uD83D\uDC4B Hi! I'm the **" + agentMeta.label + " Agent**. " + agentMeta.description,
+    agentId
+  );
 }
 
 // ── DOM helpers ─────────────────────────────────────────────
@@ -726,10 +781,10 @@ function switchSession(sessionId) {
   userInput.disabled = true;
 }
 
-function renderHistory(history) {
+function renderHistory(history, quiet) {
   chatContainer.innerHTML = "";
   currentAgentBubble = null;
-  if (history.length === 0) {
+  if (history.length === 0 && !quiet) {
     appendMessage("system", "System", "\uD83D\uDDC2\uFE0F Switched session \u2013 no messages yet.");
     return;
   }
@@ -740,7 +795,7 @@ function renderHistory(history) {
       appendMessage("agent", friendlyAgentName(m.author), m.content, m.author);
     }
   });
-  appendMessage("system", "System", "\uD83D\uDDC2\uFE0F Continuing this session.");
+  if (!quiet) appendMessage("system", "System", "\uD83D\uDDC2\uFE0F Continuing this session.");
 }
 
 document.addEventListener("click", function (e) {
@@ -817,5 +872,5 @@ confirmModal.addEventListener("click", function (e) {
 try {
   if (localStorage.getItem("memoryCollapsed") === "1") memoryBox.classList.add("collapsed");
 } catch (e) {}
-loadAgents();
-connect();
+// Agents first: the static intro on connect needs their descriptions.
+loadAgents().then(connect);

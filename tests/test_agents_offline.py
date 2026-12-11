@@ -61,8 +61,10 @@ def test_registry_lists_all_agents():
     agents = {a["id"]: a for a in list_agents()}
     assert set(agents) == {
         "greeting_agent", "summarizer_agent", "research_team", "summarizer_reviewed", "course_tutor",
+        "rag_agent", "youtube_agent",
     }
     assert agents["summarizer_agent"].get("has_artifacts") and agents["summarizer_agent"].get("has_memory")
+    assert agents["rag_agent"].get("has_rag")
 
 
 @pytest.mark.asyncio

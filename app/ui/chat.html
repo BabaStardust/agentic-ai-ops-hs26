@@ -3,19 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Agentic AI Engineering – Chat</title>
-  <link rel="stylesheet" href="/static/css/chat.css?v=2" />
+  <title>Felico Agentic Team – Chat</title>
+  <link rel="icon" href="/static/img/felico-logo.svg" type="image/svg+xml" />
+  <script>
+    // Apply the theme before the first paint (no light flash in dark mode):
+    // saved choice, else the operating system setting.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t !== "dark" && t !== "light") {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/chat.css?v=6" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body>
 
   <header>
     <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()">&#9776;</button>
-    <h1>&#129302; Agentic AI Engineering</h1>
+    <h1 class="brand">
+      <img class="brand-logo brand-logo-light" src="/static/img/felico-logo.svg" alt="Felico" />
+      <img class="brand-logo brand-logo-dark" src="/static/img/felico-logo-dark.svg" alt="Felico" />
+      <span>Agentic Team</span>
+    </h1>
     <div class="status">
       <div class="dot" id="status-dot"></div>
       <span id="status-text">Disconnected</span>
     </div>
+    <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode">
+      <span class="theme-icon-dark">&#127769;</span><span class="theme-icon-light">&#9728;&#65039;</span>
+    </button>
     <div class="session-info">
       <div class="session-switcher">
         <button id="session-switch-btn" onclick="toggleSessionMenu()" title="Switch session" aria-haspopup="listbox" aria-expanded="false">
@@ -131,6 +151,6 @@
     </div>
   </div>
 
-  <script src="/static/js/chat.js?v=2"></script>
+  <script src="/static/js/chat.js?v=6"></script>
 </body>
 </html>

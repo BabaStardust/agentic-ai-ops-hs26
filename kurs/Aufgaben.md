@@ -16,7 +16,7 @@ Prüfung (15 Min, 1 A4-Seite): nur Stoff von Tag 1. Quelle: `Agentic_AI_Ops_Day_
 | 6 | State und Session | 104 | `user:summary_preferences`, `{user:summary_preferences?}` in der Instruction, `output_key="last_summary"`; Session-Log nach jedem Turn | ✅ offline getestet |
 | 7 | Memory Bank | 114 | `preload_memory` + After-Agent-Callback `add_session_to_memory` | ✅ live: Memory Bank in europe-west3 angelegt und abgefragt |
 | 8 | Artifact Service (GCS), Save/Load MD + PDF | 119 | `save_markdown_artifact`, `save_pdf_artifact`, `load_artifacts` | ✅ live: PDFs im GCS-Bucket, sichtbar im Artefakte-Reiter |
-| 9 | RAG **oder** OKF | 124 | OKF: `knowledge/okf/` (22 Kurskonzepte) + Custom Tools `app/context/okf/` + Agent «Course Tutor»; im Agent-Team als dritter paralleler Zweig `knowledge_researcher` | ✅ offline getestet (Team-Zweig live noch offen) |
+| 9 | RAG **oder** OKF | 124 | OKF: `knowledge/okf/` (22 Kurskonzepte) + Custom Tools `app/context/okf/` + Agent «Course Tutor»; im Agent-Team als dritter paralleler Zweig `knowledge_researcher`. **Zusätzlich RAG:** Korpus `RAG_Zuerich` (europe-west6), Tool `app/context/rag/rag_tools.py`, Agent «Dokumente (RAG)» und vierter Team-Zweig `rag_researcher` | ✅ offline getestet; RAG-Agent live getestet (11.12.) |
 
 ### Tag 2
 

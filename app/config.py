@@ -70,8 +70,16 @@ MEMORY_BANK_LOCATION: str = os.getenv("MEMORY_BANK_LOCATION", GOOGLE_CLOUD_LOCAT
 # Defaults to "IN_MEMORY" locally, "VERTEX" on Cloud Run.
 SESSION_BACKEND: str = os.getenv("SESSION_BACKEND", "VERTEX" if IS_CLOUD_RUN else "IN_MEMORY")
 
+# YouTube Research Agent: longest video it analyses. Analysis takes ~1.5 s per video
+# second with gemini-3.5-flash in europe-west3, so 30 min of video ≈ 45 min of work.
+YOUTUBE_MAX_MINUTES: int = int(os.getenv("YOUTUBE_MAX_MINUTES", "30"))
+
+# Memory Bank scope shared by all agents (stored as app_name in the Memory Bank).
+MEMORY_SCOPE: str = os.getenv("MEMORY_SCOPE", "agentic_team")
+
 # Agent Platform RAG Engine corpus resource name (auto-created if empty).
 # Format: projects/{project}/locations/{location}/ragCorpora/{id}
+# The {location} may differ from GOOGLE_CLOUD_LOCATION: RAG calls go to the corpus region.
 RAG_CORPUS: str = os.getenv("RAG_CORPUS", "")
 
 
