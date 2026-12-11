@@ -2,7 +2,7 @@
 id: agentic-ai-system
 title: "Agentic AI System"
 tags: [lecture-1]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 19-20"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 19-20"
 links:
   - ai-agent
   - harness-engineering

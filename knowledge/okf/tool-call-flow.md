@@ -2,7 +2,7 @@
 id: tool-call-flow
 title: "How a tool is discovered and called in ADK"
 tags: [lecture-2]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 34-41"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 34-41"
 links:
   - tools
 ---

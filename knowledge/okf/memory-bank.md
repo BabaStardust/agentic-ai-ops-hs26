@@ -2,7 +2,7 @@
 id: memory-bank
 title: "Memory Bank (long-term memory)"
 tags: [lecture-4]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 105-114"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 105-114"
 links:
   - session-state
   - rag

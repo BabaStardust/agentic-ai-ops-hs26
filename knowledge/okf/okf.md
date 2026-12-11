@@ -2,7 +2,7 @@
 id: okf
 title: "Open Knowledge Format (OKF)"
 tags: [lecture-4]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 122-124"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 122-124"
 links:
   - rag
   - context-engineering

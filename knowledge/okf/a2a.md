@@ -2,7 +2,7 @@
 id: a2a
 title: "Agent-to-Agent protocol (A2A)"
 tags: [lecture-3]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 77-81"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 77-81"
 links:
   - mcp
 ---

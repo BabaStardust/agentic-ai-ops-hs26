@@ -2,7 +2,7 @@
 id: collaborative-workflow
 title: "Collaborative workflow (agent team)"
 tags: [lecture-3]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 53-59"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 53-59"
 links:
   - graph-workflow
   - dynamic-workflow

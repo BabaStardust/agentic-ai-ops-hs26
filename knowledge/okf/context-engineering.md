@@ -2,7 +2,7 @@
 id: context-engineering
 title: "Context engineering and context rot"
 tags: [lecture-4]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 87-95"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 87-95"
 links:
   - session-state
   - memory-bank

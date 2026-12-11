@@ -2,7 +2,7 @@
 id: agent-frameworks
 title: "Agentic AI frameworks"
 tags: [lecture-1]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 26-28"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 26-28"
 links:
   - agentic-ai-system
 ---

@@ -2,7 +2,7 @@
 id: ai-agent
 title: "AI Agent"
 tags: [lecture-1]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 1-15"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 1-15"
 links:
   - agentic-ai-system
   - tools

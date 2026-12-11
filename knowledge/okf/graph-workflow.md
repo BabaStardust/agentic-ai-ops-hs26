@@ -2,7 +2,7 @@
 id: graph-workflow
 title: "Graph-based workflow"
 tags: [lecture-3]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 60-64"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 60-64"
 links:
   - collaborative-workflow
   - dynamic-workflow

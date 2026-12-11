@@ -2,7 +2,7 @@
 id: artifact-service
 title: "Artifact service"
 tags: [lecture-4]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 115-119"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 115-119"
 links:
   - context-engineering
 ---

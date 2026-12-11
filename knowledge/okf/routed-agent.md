@@ -2,7 +2,7 @@
 id: routed-agent
 title: "RoutedAgent"
 tags: [lecture-3]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 72-75"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 72-75"
 links:
   - graph-workflow
 ---

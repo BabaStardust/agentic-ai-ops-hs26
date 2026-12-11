@@ -2,7 +2,7 @@
 id: mcp
 title: "Model Context Protocol (MCP)"
 tags: [lecture-2]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 45-50"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 45-50"
 links:
   - tools
   - a2a

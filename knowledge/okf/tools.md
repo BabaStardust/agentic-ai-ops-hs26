@@ -2,7 +2,7 @@
 id: tools
 title: "Tools"
 tags: [lecture-2]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 31-33"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 31-33"
 links:
   - tool-call-flow
   - mcp

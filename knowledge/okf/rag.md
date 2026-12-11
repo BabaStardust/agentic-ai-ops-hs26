@@ -2,7 +2,7 @@
 id: rag
 title: "Retrieval-Augmented Generation (RAG)"
 tags: [lecture-4]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 120-121"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 120-121"
 links:
   - okf
   - memory-bank

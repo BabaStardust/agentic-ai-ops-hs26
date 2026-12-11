@@ -1,19 +1,32 @@
 # Hands-on-Aufgaben – Status
 
-Abgabe aller Hands-ons: **3. Januar** (nicht benotet). Initial-Setup war bis 4. Dezember fällig.
+Abgabe aller Hands-ons **beider Tage**: **3. Januar** (nicht benotet). Initial-Setup war bis 4. Dezember fällig.
+Prüfung (15 Min, 1 A4-Seite): nur Stoff von Tag 1. Quelle: `Agentic_AI_Ops_Day_1_and_2_final.pdf`.
+
+### Tag 1
 
 | # | Aufgabe | Folie | Umsetzung | Status |
 |---|---|---|---|---|
 | 0 | Initial-Setup GCP (Projekt, Budget, ADC, Bucket, API, `.env`) | 5–6 | Projekt `agentic-ai-ops-hs26-ne`, Billing, Budget 50 CHF, ADC, Vertex AI API, Bucket `agentic-ai-eng-agentic-ai-ops-hs26-ne`, `.env` | ✅ erledigt |
 | 1 | Summarizer + File-Upload | 29 | `app/agent_repo/summarizer_agent/` | ✅ Code, offline getestet |
 | 2 | `google_search`, `url_context`, `load_web_page` | 44 | im Summarizer | ✅ Code, offline getestet |
-| 3 | Eigener MCP-Server + Docker + Integration | 49–50 | `mcp_servers/arxiv/` (arXiv-API), `McpToolset` im Summarizer und Team | ✅ live gegen arXiv getestet; Docker-Build ungetestet (Docker lief nicht) |
+| 3 | Eigener MCP-Server + Docker + Integration | 49–50 | `mcp_servers/arxiv/` (arXiv-API), `McpToolset` im Summarizer und Team | ✅ live gegen arXiv getestet; Docker-Image gebaut und gestartet |
 | 4 | Agent-Team | 76 | `app/agent_repo/research_team/` – graphbasierter Workflow | ✅ offline getestet (3 Tests) |
 | 5 | Externer Kritik-Agent via A2A, Docker, Hugging Face | 81 | `a2a_agents/critic/` + `summarizer_reviewed` (Workflow + `RemoteA2aAgent`) | ✅ deployed als privater Cloud-Run-Dienst `summary-critic` (statt HF, siehe unten), live end-to-end getestet |
 | 6 | State und Session | 104 | `user:summary_preferences`, `{user:summary_preferences?}` in der Instruction, `output_key="last_summary"`; Session-Log nach jedem Turn | ✅ offline getestet |
-| 7 | Memory Bank | 114 | `preload_memory` + After-Agent-Callback `add_session_to_memory` | ✅ Code; Live-Test braucht GCP |
-| 8 | Artifact Service (GCS), Save/Load MD + PDF | 119 | `save_markdown_artifact`, `save_pdf_artifact`, `load_artifacts` | ✅ offline getestet (In-Memory); GCS braucht GCP |
+| 7 | Memory Bank | 114 | `preload_memory` + After-Agent-Callback `add_session_to_memory` | ✅ live: Memory Bank in europe-west3 angelegt und abgefragt |
+| 8 | Artifact Service (GCS), Save/Load MD + PDF | 119 | `save_markdown_artifact`, `save_pdf_artifact`, `load_artifacts` | ✅ live: PDFs im GCS-Bucket, sichtbar im Artefakte-Reiter |
 | 9 | RAG **oder** OKF | 124 | OKF: `knowledge/okf/` (22 Kurskonzepte) + `app/context/okf/` + Agent «Course Tutor» | ✅ offline getestet |
+
+### Tag 2
+
+| # | Aufgabe | Folie | Umsetzung | Status |
+|---|---|---|---|---|
+| 10 | ADK Runner untersuchen (mit Coding Agent) | 133 | – | ⬜ offen |
+| 11 | Backend untersuchen: FastAPI und WebSocket-Push ans UI | 141 | – | ⬜ offen |
+| 12 | Deploy on Cloud Run: `service.yaml`, `cloudbuild.yaml`, `Dockerfile`, Invoker-Check aus, skalieren | 160 | Kritiker läuft schon auf Cloud Run (Aufgabe 5); Engine noch nicht | ⬜ offen |
+| 13 | GCP Logging, Metriken, Tracing, Audit Logs untersuchen; OpenTelemetry in ADK und GCP | 172 | – | ⬜ offen |
+| 14 | Evaluation: Eval Set und Eval Case für einen Agenten, Lauf über `adk web` | 194 | – | ⬜ offen |
 
 Tests ohne GCP ausführen:
 

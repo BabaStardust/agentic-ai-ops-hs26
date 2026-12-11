@@ -2,7 +2,7 @@
 id: web-tools
 title: "Web tools: google_search, url_context, load_web_page"
 tags: [lecture-2]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 42-44"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 42-44"
 links:
   - tools
 ---

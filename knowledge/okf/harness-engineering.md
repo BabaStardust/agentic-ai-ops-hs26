@@ -2,7 +2,7 @@
 id: harness-engineering
 title: "Harness engineering"
 tags: [lecture-4]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 83-90"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 83-90"
 links:
   - context-engineering
 ---

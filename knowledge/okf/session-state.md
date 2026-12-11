@@ -2,7 +2,7 @@
 id: session-state
 title: "Session and state (short-term memory)"
 tags: [lecture-4]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 99-104"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 99-104"
 links:
   - memory-bank
 ---

@@ -2,7 +2,7 @@
 id: dynamic-workflow
 title: "Dynamic workflow"
 tags: [lecture-3]
-source: "Agentic_AI_Ops_Day_1.pdf, slides 65-70"
+source: "Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 65-70"
 links:
   - graph-workflow
 ---
