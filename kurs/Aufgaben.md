@@ -24,7 +24,7 @@ Prüfung (15 Min, 1 A4-Seite): nur Stoff von Tag 1. Quelle: `Agentic_AI_Ops_Day_
 |---|---|---|---|---|
 | 10 | ADK Runner untersuchen (mit Coding Agent) | 133 | Befund unten | ✅ untersucht (mit Claude Code) |
 | 11 | Backend untersuchen: FastAPI und WebSocket-Push ans UI | 141 | Befund unten; dabei Warteschlange und Streaming ergänzt | ✅ untersucht und erweitert |
-| 12 | Deploy on Cloud Run: `service.yaml`, `cloudbuild.yaml`, `Dockerfile`, Invoker-Check aus, skalieren | 160 | Engine als Dienst `agentic-ai-engineering` (europe-west3) über Cloud Build; `allUsers` als Invoker; `maxScale` 2; Kritiker als eigener privater Dienst | ✅ live (11.12., Revision `00002-txg`) |
+| 12 | Deploy on Cloud Run: `service.yaml`, `cloudbuild.yaml`, `Dockerfile`, Invoker-Check aus, skalieren | 160 | Engine als Dienst `agentic-ai-engineering` (europe-west3) über Cloud Build; `allUsers` als Invoker; `maxScale` 2; Kritiker als eigener privater Dienst | ✅ live getestet (11.12., Revision `00002-txg`), danach abgeräumt |
 | 13 | GCP Logging, Metriken, Tracing, Audit Logs untersuchen; OpenTelemetry in ADK und GCP | 172 | Befund unten | ✅ untersucht, live geprüft |
 | 14 | Evaluation: Eval Set und Eval Case für einen Agenten, Lauf über `adk web` | 194 | `evals/` – Course Tutor, 4 Eval Cases, 3 Metriken | ✅ `adk eval` 4/4 bestanden; Lauf in der Web UI durchgeführt (11.12.) |
 
@@ -171,6 +171,14 @@ Lauf über die Web UI (`PYTHONPATH=. uv run adk web evals --port 8765`, Reiter �
 - `RoutedAgent` (Folie 72) gibt es in google-adk 2.16.0 nicht – darum kein Einsatz.
 - `SequentialAgent` ist in ADK 2.16 deprecated; die A2A-Pipeline nutzt `Workflow`.
 - Installiert ist google-adk **2.16.0**, die Prüfung bezieht sich auf **2.14.1**.
+
+## Cloud abgeräumt (11. Dezember)
+
+Nach der Abgabe wurden im Projekt `agentic-ai-ops-hs26-ne` gelöscht: die Cloud-Run-Dienste
+`agentic-ai-engineering`, `summary-critic` und `arxiv-mcp`, beide Image-Repositories, die
+Agent Runtime mit Memory Bank, alle Dateien im RAG-Korpus `RAG_Zuerich` sowie die vier
+Buckets (Artefakte, Cloud-Build-Quellen und -Logs). Die Konfiguration in `deploy/` bleibt;
+ein neues Deployment braucht wieder Bucket, Agent Runtime, RAG-Korpus und die IDs in `.env`.
 
 ## Was du selbst machen musst (GCP)
 

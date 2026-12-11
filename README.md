@@ -18,6 +18,9 @@ This guide walks you through setting up a GCP account, the Google Cloud CLI, and
 > | Evaluation with `adk eval` | `evals/` |
 >
 > Run the tests (no GCP needed): `uv run pytest tests -p no:cacheprovider --no-cov`
+>
+> Architecture, agents, UI changes and conventions for coding agents: **[AGENTS.md](AGENTS.md)**.
+> The cloud resources were removed after submission; see `kurs/Aufgaben.md`.
 
 ## 1. Prerequisites
 
