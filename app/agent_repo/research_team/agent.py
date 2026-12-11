@@ -67,7 +67,7 @@ class Review(BaseModel):
 
 triage = LlmAgent(
     name="triage",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Decides whether a request needs research.",
     instruction=(
         "You triage requests for a research briefing team. Decide whether the user's "
@@ -84,14 +84,14 @@ triage = LlmAgent(
 
 direct_answer = LlmAgent(
     name="direct_answer",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Answers simple questions directly.",
     instruction="Answer the question briefly and precisely in the language it is asked in.",
 )
 
 web_researcher = LlmAgent(
     name="web_researcher",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Researches the topic on the web.",
     instruction=(
         "Research the question on the web with google_search. Return 5-8 key findings as "
@@ -102,7 +102,7 @@ web_researcher = LlmAgent(
 
 paper_researcher = LlmAgent(
     name="paper_researcher",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Finds relevant scientific papers on arXiv.",
     instruction=(
         "Find the 3-5 most relevant scientific papers for the question with search_papers. "
@@ -114,7 +114,7 @@ paper_researcher = LlmAgent(
 
 knowledge_researcher = LlmAgent(
     name="knowledge_researcher",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Looks the topic up in the team's OKF knowledge base.",
     instruction=(
         "Look the question up in the team's internal knowledge base (OKF). Load context "
@@ -129,7 +129,7 @@ knowledge_researcher = LlmAgent(
 
 rag_researcher = LlmAgent(
     name="rag_researcher",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Searches the team's document corpus (RAG Engine).",
     instruction=(
         "Search the team's document corpus (RAG Engine) with search_documents, using the "
@@ -143,7 +143,7 @@ rag_researcher = LlmAgent(
 
 writer = LlmAgent(
     name="writer",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Writes the research briefing.",
     instruction=(
         "Write a research briefing for the question: {topic}\n\n"
@@ -157,7 +157,7 @@ writer = LlmAgent(
 
 reviewer = LlmAgent(
     name="reviewer",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Reviews the briefing against the research notes.",
     instruction=(
         "Review the briefing below against the research notes. Approve it if every claim "

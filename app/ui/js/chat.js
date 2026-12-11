@@ -48,6 +48,8 @@ let currentSessionId = null;
 let currentSessionTitle = "";
 let inFlight = {};   // session id -> messages sent but not done (queued or running)
 let clientSeq = 0;   // ids that tie a sent message to its "started" event
+let sessionAgent = {}; // session id -> agent id (for the status badges)
+let agentDone = {};    // agent id -> finished since the user last looked at it
 const MAX_RECONNECT_ATTEMPTS = 10;
 const BASE_RECONNECT_DELAY = 1000;  // ms
 
@@ -80,7 +82,10 @@ function renderAgentList() {
     const li = document.createElement("li");
     li.dataset.agentId = agent.id;
     li.innerHTML =
-      '<span class="agent-icon">' + agent.icon + "</span>" +
+      '<div class="agent-icon-wrap">' +
+        '<span class="agent-icon">' + agent.icon + "</span>" +
+        '<span class="agent-status" role="img" aria-label=""></span>' +
+      "</div>" +
       '<div class="agent-info">' +
         '<div class="agent-label">' + escapeHtml(agent.label) + " Agent</div>" +
         '<div class="agent-desc">'  + escapeHtml(agent.description) + "</div>" +
@@ -367,6 +372,7 @@ function connect() {
   ws.onclose = function () {
     statusDot.classList.remove("connected");
     inFlight = {};
+    updateAgentStatus();
     typingEl.classList.remove("visible");
     chatContainer.querySelectorAll(".message.queued").forEach(function (el) { el.classList.remove("queued"); });
     sendBtn.disabled = true;
@@ -420,6 +426,10 @@ function handleServerMessage(data) {
       if (!history.length) showIntro(data.agent_id);
     }
 
+    // Opening an agent that has finished: its result is now seen
+    if (!agentBusy(data.agent_id)) agentDone[data.agent_id] = false;
+    updateAgentStatus();
+
     // Silent reconnect: don't show "Switched to" or re-greet
     currentAgentBubble = null;
     updateBusy();
@@ -434,6 +444,9 @@ function handleServerMessage(data) {
   if (data.type === "queued") return;
   if (data.type === "done" && data.session_id) {
     inFlight[data.session_id] = Math.max(0, (inFlight[data.session_id] || 0) - 1);
+    var doneAgent = sessionAgent[data.session_id];
+    if (doneAgent && !agentBusy(doneAgent)) agentDone[doneAgent] = true;
+    updateAgentStatus();
   }
   if (data.session_id && data.session_id !== currentSessionId) return;
 
@@ -528,6 +541,9 @@ function sendMessage() {
     if (busy) userEl.classList.add("queued");
   }
   inFlight[currentSessionId] = (inFlight[currentSessionId] || 0) + 1;
+  sessionAgent[currentSessionId] = selectedAgentId;
+  agentDone[selectedAgentId] = false;
+  updateAgentStatus();
 
   // Build payload
   var payload = { action: "message", message: text || "", client_id: clientId };
@@ -543,6 +559,26 @@ function sendMessage() {
   typingEl.classList.add("visible");
   userInput.focus();
   chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+/** True while any session of *agentId* has messages queued or running. */
+function agentBusy(agentId) {
+  return Object.keys(inFlight).some(function (sid) {
+    return sessionAgent[sid] === agentId && inFlight[sid] > 0;
+  });
+}
+
+/** Badge under each agent icon: spinning while it works, a check when it is done. */
+function updateAgentStatus() {
+  for (const li of agentListEl.children) {
+    var badge = li.querySelector(".agent-status");
+    if (!badge) continue;
+    var id = li.dataset.agentId;
+    var state = agentBusy(id) ? "working" : (agentDone[id] ? "done" : "");
+    badge.className = "agent-status" + (state ? " " + state : "");
+    badge.setAttribute("aria-label", state === "working" ? "arbeitet" : state === "done" ? "fertig" : "");
+    badge.title = state === "working" ? "Arbeitet\u2026" : state === "done" ? "Fertig" : "";
+  }
 }
 
 /** Typing indicator: on while the shown session has messages queued or running. */
@@ -599,6 +635,23 @@ function appendMessage(role, author, text, agentId) {
  * Render markdown text to safe HTML via marked.js.
  * Falls back to escaped plain text if marked is unavailable.
  */
+// Agent text can quote third-party content (video titles, web pages, documents):
+// show raw HTML as text and keep only safe link targets.
+var SAFE_URL = /^(https?:|mailto:|#|\/(?!\/))/i;
+if (typeof marked !== "undefined" && marked.use) {
+  marked.use({
+    renderer: {
+      html: function (token) { return escapeHtml(typeof token === "string" ? token : token.text); },
+      link: function (token) {
+        return SAFE_URL.test(String(token.href || "").trim()) ? false : escapeHtml(token.text || "");
+      },
+      image: function (token) {
+        return SAFE_URL.test(String(token.href || "").trim()) ? false : escapeHtml(token.text || "");
+      },
+    },
+  });
+}
+
 function renderMarkdown(text) {
   if (typeof marked !== "undefined" && marked.parse) {
     return marked.parse(text, { breaks: true });

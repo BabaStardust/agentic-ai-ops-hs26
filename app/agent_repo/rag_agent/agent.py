@@ -26,7 +26,7 @@ You answer questions from the document corpus "RAG_Zuerich".
 
 rag_agent = LlmAgent(
     name="rag_agent",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Answers questions from the RAG Engine corpus RAG_Zuerich.",
     instruction=RAG_AGENT_INSTRUCTION,
     tools=RAG_TOOLS,

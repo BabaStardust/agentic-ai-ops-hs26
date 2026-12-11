@@ -30,7 +30,7 @@ If the knowledge base does not cover the question, say so instead of guessing.
 
 course_tutor = LlmAgent(
     name="course_tutor",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Exam tutor that answers from the course knowledge base (OKF).",
     instruction=COURSE_TUTOR_INSTRUCTION,
     tools=OKF_TOOLS,

@@ -8,7 +8,7 @@ from app.agent_repo.greeting_agent.prompt import GREETING_AGENT_INSTRUCTION
 
 greeting_agent = LlmAgent(
     name="greeting_agent",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Agent that greets users and answers basic questions about itself.",
     instruction=GREETING_AGENT_INSTRUCTION,
 )

@@ -207,6 +207,19 @@ async def test_too_long_video_is_rejected(fakes, monkeypatch):
     assert rag.uploads == []
 
 
+
+@pytest.mark.asyncio
+async def test_unknown_length_is_rejected(fakes, monkeypatch):
+    calls, rag = fakes
+
+    async def fetch(video_id):
+        return VideoInfo(**{**INFO.__dict__, "duration_s": None})
+
+    monkeypatch.setattr(yt_agent, "fetch_video_info", fetch)
+    events, _ = await _run(f"https://youtu.be/{VID}")
+    assert len(events) == 1 and "Länge" in _text(events[0])
+    assert ("analyze", VID) not in calls and rag.uploads == []
+
 @pytest.mark.asyncio
 async def test_unavailable_video(fakes, monkeypatch):
     async def fetch(video_id):

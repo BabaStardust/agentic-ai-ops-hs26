@@ -109,7 +109,10 @@ spec:
             - name: DEFAULT_AGENT_ID
               value: greeting_agent
             - name: DEFAULT_LLM_MODEL
-              value: gemini-3.5-flash
+              value: gemini-4-hydrogen
+            # gemini-4-hydrogen is only served in the "eu" multi-region.
+            - name: LLM_LOCATION
+              value: eu
 
             # Session backend: VERTEX on Cloud Run (auto-detected via
             # K_SERVICE), but pinned explicitly here for clarity.

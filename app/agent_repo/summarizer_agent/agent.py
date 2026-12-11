@@ -55,7 +55,7 @@ def create_summarizer_agent(name: str = "summarizer_agent") -> LlmAgent:
     """
     return LlmAgent(
         name=name,
-        model=config.DEFAULT_LLM_MODEL,
+        model=config.default_llm(),
         description="Summarizes texts, uploaded documents, web pages and arXiv papers.",
         instruction=SUMMARIZER_AGENT_INSTRUCTION,
         tools=[

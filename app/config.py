@@ -43,9 +43,12 @@ GOOGLE_CLOUD_STORAGE_BUCKET: str = os.getenv("GOOGLE_CLOUD_STORAGE_BUCKET", "age
 # Default agent to use when a connection starts
 DEFAULT_AGENT_ID: str = os.getenv("DEFAULT_AGENT_ID", "greeting_agent")
 
-# Default LLM model for agents (must be served in GOOGLE_CLOUD_LOCATION;
-# gemini-3.5-flash is the newest Flash available in europe-west3).
-DEFAULT_LLM_MODEL: str = os.getenv("DEFAULT_LLM_MODEL", "gemini-3.5-flash")
+# Default LLM model for agents. gemini-4-hydrogen is not served in single EU
+# regions, only via the "eu" multi-region endpoint (processing stays in the EU),
+# so model calls go to LLM_LOCATION while everything else stays in
+# GOOGLE_CLOUD_LOCATION. For gemini-3.5-flash, LLM_LOCATION=europe-west3 also works.
+DEFAULT_LLM_MODEL: str = os.getenv("DEFAULT_LLM_MODEL", "gemini-4-hydrogen")
+LLM_LOCATION: str = os.getenv("LLM_LOCATION", "eu")
 
 # Embedding model for Memory Bank similarity search. gemini-embedding-2 is not served
 # in single EU regions, only via the "eu" multi-region endpoint (processing stays in the EU).
@@ -106,6 +109,19 @@ CRITIC_A2A_URL: str = os.getenv("CRITIC_A2A_URL", "http://localhost:8001")
 USE_ENTERPRISE: bool = os.getenv(
     "GOOGLE_GENAI_USE_ENTERPRISE", os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "TRUE")
 ).upper() == "TRUE"
+
+
+def default_llm(model: str | None = None):
+    """The agents' model: *model* (default DEFAULT_LLM_MODEL) called in LLM_LOCATION.
+
+    Returns a model name for the Google AI API key backend, where no region applies.
+    """
+    from google.adk.models import Gemini
+
+    name = model or DEFAULT_LLM_MODEL
+    if not USE_ENTERPRISE:
+        return name
+    return Gemini(model=name, client_kwargs={"location": LLM_LOCATION})
 
 
 def publisher_model(model: str, location: str | None = None) -> str:

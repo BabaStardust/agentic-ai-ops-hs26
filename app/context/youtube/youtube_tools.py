@@ -130,7 +130,7 @@ def _genai_client() -> genai.Client:
     HTTP connection closed) while its request is still running."""
     if config.USE_ENTERPRISE:
         return genai.Client(
-            vertexai=True, project=config.GOOGLE_CLOUD_PROJECT, location=config.GOOGLE_CLOUD_LOCATION
+            vertexai=True, project=config.GOOGLE_CLOUD_PROJECT, location=config.LLM_LOCATION
         )
     return genai.Client()
 

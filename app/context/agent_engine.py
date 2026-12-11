@@ -37,7 +37,7 @@ def _memory_bank_context_spec() -> dict:
     return {
         "memory_bank_config": {
             "generation_config": {
-                "model": config.publisher_model(config.DEFAULT_LLM_MODEL, location),
+                "model": config.publisher_model(config.DEFAULT_LLM_MODEL, config.LLM_LOCATION),
             },
             "similarity_search_config": {
                 "embedding_model": config.publisher_model(

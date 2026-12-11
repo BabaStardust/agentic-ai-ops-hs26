@@ -802,6 +802,56 @@ header .status .dot.connected { background: #22c55e; }
   padding-top: 2px;
 }
 
+/* Icon with a status badge below it: spinning while working, check when done */
+#agent-list li .agent-icon-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+#agent-list li .agent-status {
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  visibility: hidden;
+}
+
+#agent-list li .agent-status.working {
+  visibility: visible;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  animation: agent-spin 0.9s linear infinite;
+}
+
+#agent-list li .agent-status.done {
+  visibility: visible;
+  background: var(--primary);
+  position: relative;
+}
+
+#agent-list li .agent-status.done::after {
+  content: "";
+  position: absolute;
+  left: 4.5px;
+  top: 2px;
+  width: 3px;
+  height: 6px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+@keyframes agent-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #agent-list li .agent-status.working { animation-duration: 3s; }
+}
+
 #agent-list li .agent-info {
   display: flex;
   flex-direction: column;

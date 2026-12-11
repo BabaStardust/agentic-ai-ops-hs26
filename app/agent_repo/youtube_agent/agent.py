@@ -115,7 +115,18 @@ async def process_video(ctx: Context, node_input: str):
         yield Event(message=f"⚠️ {e} Bitte prüfe den Link.", output=None)
         return
 
-    if info.duration_s and info.duration_s > MAX_VIDEO_S:
+    # Fail closed: without a known length the cost of the analysis is unbounded.
+    if not info.duration_s:
+        yield Event(
+            message=(
+                f"⚠️ Die Länge von «{info.title}» lässt sich nicht bestimmen (z. B. ein "
+                "Livestream). Ich analysiere nur Videos mit bekannter Länge."
+            ),
+            output=None,
+        )
+        return
+
+    if info.duration_s > MAX_VIDEO_S:
         yield Event(
             message=(
                 f"⚠️ «{info.title}» ist {format_duration(info.duration_s)} lang. Ich analysiere "
@@ -126,7 +137,7 @@ async def process_video(ctx: Context, node_input: str):
         return
 
     estimate = estimate_seconds(info.duration_s)
-    length = format_duration(info.duration_s) if info.duration_s else "Länge unbekannt"
+    length = format_duration(info.duration_s)
     yield Event(
         message=(
             f"🎬 Video erhalten: **{info.title}** ({info.channel or 'YouTube'}, {length}).\n\n"
@@ -159,7 +170,7 @@ async def process_video(ctx: Context, node_input: str):
 
 youtube_chat = LlmAgent(
     name="youtube_chat",
-    model=config.DEFAULT_LLM_MODEL,
+    model=config.default_llm(),
     description="Answers follow-up questions about summarised YouTube videos.",
     instruction="""\
 You are the YouTube Research Agent. Users send a YouTube link and get a summary,
