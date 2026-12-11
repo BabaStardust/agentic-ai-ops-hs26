@@ -26,7 +26,7 @@ Prüfung (15 Min, 1 A4-Seite): nur Stoff von Tag 1. Quelle: `Agentic_AI_Ops_Day_
 | 11 | Backend untersuchen: FastAPI und WebSocket-Push ans UI | 141 | Befund unten; dabei Warteschlange und Streaming ergänzt | ✅ untersucht und erweitert |
 | 12 | Deploy on Cloud Run: `service.yaml`, `cloudbuild.yaml`, `Dockerfile`, Invoker-Check aus, skalieren | 160 | Engine als Dienst `agentic-ai-engineering` (europe-west3) über Cloud Build; `allUsers` als Invoker; `maxScale` 2; Kritiker als eigener privater Dienst | ✅ live (11.12., Revision `00002-txg`) |
 | 13 | GCP Logging, Metriken, Tracing, Audit Logs untersuchen; OpenTelemetry in ADK und GCP | 172 | Befund unten | ✅ untersucht, live geprüft |
-| 14 | Evaluation: Eval Set und Eval Case für einen Agenten, Lauf über `adk web` | 194 | `evals/` – Course Tutor, 4 Eval Cases, 3 Metriken | ✅ 4/4 bestanden (11.12.) |
+| 14 | Evaluation: Eval Set und Eval Case für einen Agenten, Lauf über `adk web` | 194 | `evals/` – Course Tutor, 4 Eval Cases, 3 Metriken | ✅ `adk eval` 4/4 bestanden; Lauf in der Web UI durchgeführt (11.12.) |
 
 Tests ohne GCP ausführen:
 
@@ -155,8 +155,17 @@ Eval Set für den Course Tutor in `evals/` (Anleitung und Kriterien in `evals/RE
 geprüft mit `tool_trajectory_avg_score` (`search_concepts` → `read_concept`, `IN_ORDER`, Argumente
 ignoriert), `final_response_match_v2` und `rubric_based_final_response_quality_v1` (Deutsch,
 Folienquelle oder Absage, knapp). Richter: `gemini-3.5-flash`, ein anderes Modell als das geprüfte.
-**Ergebnis: 4/4 bestanden, alle Metriken 1.0.** Lauf über `adk eval`; interaktiv mit
-`PYTHONPATH=. uv run adk web evals`, Reiter «Eval».
+**Ergebnis mit `adk eval`: 4/4 bestanden, alle Metriken 1.0.**
+
+Lauf über die Web UI (`PYTHONPATH=. uv run adk web evals --port 8765`, Reiter «Evals», Run All):
+- Die Web UI liest `test_config.json` nicht. Für `final_response_match_v2` schickt sie in
+  ADK 2.16.0 nur eine Schwelle, ADK lehnt das ab (`expects a criterion of type
+  LlmAsAJudgeCriterion`) – diese Metrik läuft nur über `adk eval`.
+- Mit `Response Match` (ROUGE-1, Schwelle 0.7): 0/4 bestanden (0.65, 0.60, 0.48, 0.33). Die
+  Antworten sind inhaltlich richtig, aber anders formuliert als die Referenz; Wortüberlappung
+  misst das schlecht. Befund: für Freitext einen semantischen Richter verwenden.
+- Die Web UI zeigt zusätzlich Aufwand pro Fall: 2–3 Tool-Aufrufe, 2–3 Modellaufrufe,
+  2300–4000 Tokens, 3–9 Sekunden.
 
 ### Abweichungen zu den Folien
 - `RoutedAgent` (Folie 72) gibt es in google-adk 2.16.0 nicht – darum kein Einsatz.

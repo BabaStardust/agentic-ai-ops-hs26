@@ -213,3 +213,6 @@ kurs/privat/
 
 # Gemini-API-Key des Kritikers (scripts/set_critic_key.py)
 .env.critic
+
+# adk web: local dev sessions of the eval agents
+evals/**/.adk/session.db
