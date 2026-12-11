@@ -1,14 +1,16 @@
-"""Research briefing team – graph-based workflow (Hands-on 4).
+"""Research briefing team – graph-based workflow (Hands-on 4, OKF from Hands-on 9).
 
 Use case: a user asks about a topic. Simple questions get a direct answer.
-Research questions are investigated in parallel on the web and on arXiv, then
+Research questions are investigated in parallel on the web, on arXiv and in the
+team's own OKF knowledge base (``knowledge/okf/``, custom function tools), then
 written up as a briefing that a reviewer checks (with at most one revision).
 
 Graph::
 
     START -> triage -> route_request --"direct"---> direct_answer
-                                    \\--"research"-> web_researcher   --\\
-                                                 \\-> paper_researcher --> collect_research (JoinNode)
+                                    \\--"research"-> web_researcher       --\\
+                                                 |-> paper_researcher     --> collect_research (JoinNode)
+                                                 \\-> knowledge_researcher -/
     collect_research -> compile_research -> writer -> reviewer -> review_gate
     review_gate --"revise"--> writer            (cycle, max MAX_REVISIONS)
     review_gate --"done"----> publish
@@ -34,6 +36,7 @@ from pydantic import BaseModel, Field
 
 from app import config
 from app.agent_repo.summarizer_agent.agent import arxiv_toolset
+from app.context.okf.okf_tools import OKF_TOOLS
 
 MAX_REVISIONS = 1
 
@@ -106,6 +109,21 @@ paper_researcher = LlmAgent(
     tools=[arxiv_toolset()],
 )
 
+knowledge_researcher = LlmAgent(
+    name="knowledge_researcher",
+    model=config.DEFAULT_LLM_MODEL,
+    description="Looks the topic up in the team's OKF knowledge base.",
+    instruction=(
+        "Look the question up in the team's internal knowledge base (OKF). Load context "
+        "step by step: search_concepts with the key terms, read_concept for the 1-3 most "
+        "relevant hits, follow linked_concepts only if needed. Return 3-6 key findings as "
+        "bullet points, each ending with its source in brackets, e.g. "
+        "\"(OKF: memory-bank – Agentic_AI_Ops_Day_1.pdf, slides 105-114)\". "
+        "If the knowledge base does not cover the question, say so in one sentence."
+    ),
+    tools=OKF_TOOLS,
+)
+
 writer = LlmAgent(
     name="writer",
     model=config.DEFAULT_LLM_MODEL,
@@ -150,7 +168,9 @@ def compile_research(ctx: Context, node_input: dict) -> str:
         "## Web findings\n"
         f"{node_input.get('web_researcher', '(none)')}\n\n"
         "## Scientific papers\n"
-        f"{node_input.get('paper_researcher', '(none)')}"
+        f"{node_input.get('paper_researcher', '(none)')}\n\n"
+        "## Internal knowledge base (OKF)\n"
+        f"{node_input.get('knowledge_researcher', '(none)')}"
     )
     ctx.state["research_notes"] = notes
     ctx.state["review_feedback"] = ""
@@ -181,13 +201,15 @@ collect_research = JoinNode(name="collect_research")
 
 research_team = Workflow(
     name="research_team",
-    description="Research briefing team: triage, parallel web and paper research, writer, reviewer.",
+    description="Research briefing team: triage, parallel web, paper and OKF research, writer, reviewer.",
     edges=[
         ("START", triage, route_request),
         (route_request, {"direct": direct_answer, "research": web_researcher}),
         (route_request, {"research": paper_researcher}),
+        (route_request, {"research": knowledge_researcher}),
         (web_researcher, collect_research),
         (paper_researcher, collect_research),
+        (knowledge_researcher, collect_research),
         (collect_research, compile_research, writer, reviewer, review_gate),
         (review_gate, {"revise": writer, "done": publish}),
     ],

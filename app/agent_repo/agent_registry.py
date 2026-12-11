@@ -35,7 +35,7 @@ AGENT_REGISTRY: dict[str, dict] = {
     "research_team": {
         "agent": research_team,
         "label": "Research Team",
-        "description": "Graph workflow: triage, parallel web/paper research, writer, reviewer.",
+        "description": "Graph workflow: triage, parallel web/paper/OKF research, writer, reviewer.",
         "icon": "🧭",
     },
     # Hands-on 5

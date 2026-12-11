@@ -1,6 +1,7 @@
 """Agent listing API – v1."""
 
 import base64
+from urllib.parse import quote
 
 from fastapi import APIRouter, Query
 from fastapi.responses import Response
@@ -66,11 +67,12 @@ async def download_artifact(
     else:
         return Response(content="Artifact has no content", status_code=404)
 
-    return Response(
-        content=data,
-        media_type=mime,
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    # Drop the "user:" scope prefix and encode per RFC 6266/5987, so names with
+    # umlauts or quotes survive the (latin-1 only) HTTP header.
+    name = filename.removeprefix("user:")
+    ascii_name = name.encode("ascii", "replace").decode().replace('"', "'")
+    disposition = f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
+    return Response(content=data, media_type=mime, headers={"Content-Disposition": disposition})
 
 
 @agent_router.get("/memories")

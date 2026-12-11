@@ -1,4 +1,4 @@
-"""Offline tests for the research team workflow (Hands-on 4).
+"""Offline tests for the research team workflow (Hands-on 4, OKF branch from Hands-on 9).
 
 A fake LLM replaces Gemini, so routing, parallel branches, the JoinNode and the
 review cycle can be tested without GCP credentials. The arXiv MCP server is not
@@ -44,6 +44,20 @@ class FakeLlm(BaseLlm):
             name, text = "web_researcher", "- A2A is an agent protocol (https://a2a-protocol.org)"
         elif "Find the 3-5" in system:
             name, text = "paper_researcher", "- Paper X (2025)"
+        elif "internal knowledge base (OKF)" in system:
+            name = "knowledge_researcher"
+            results = [
+                p.function_response.response
+                for c in llm_request.contents for p in c.parts or [] if p.function_response
+            ]
+            if not results:
+                # First turn: call the real OKF tool.
+                self.calls.append(name)
+                call = types.FunctionCall(name="search_concepts", args={"query": "A2A agent protocol"})
+                yield LlmResponse(content=types.Content(role="model", parts=[types.Part(function_call=call)]))
+                return
+            top = results[0]["results"][0]["id"]
+            text = f"- A2A connects agents across frameworks (OKF: {top})"
         elif "Write a research briefing" in system:
             name = "writer"
             text = f"Draft {self.calls.count('writer') + 1}"
@@ -81,12 +95,14 @@ async def test_research_path_with_one_revision(monkeypatch):
     texts, state = await _run(fake, monkeypatch)
 
     assert fake.calls[0] == "triage"
-    assert {"web_researcher", "paper_researcher"} <= set(fake.calls)
+    assert {"web_researcher", "paper_researcher", "knowledge_researcher"} <= set(fake.calls)
     assert fake.calls.count("writer") == 2  # rejected once -> one revision
     assert fake.calls.count("reviewer") == 2
     assert "direct_answer" not in fake.calls
     assert state["revisions"] == 1
     assert "Paper X" in state["research_notes"] and "a2a-protocol" in state["research_notes"]
+    # The OKF branch used the real knowledge base: search_concepts found the a2a concept.
+    assert "(OKF: a2a)" in state["research_notes"]
     assert any("Draft 2" in t and "Reviewed briefing" in t for t in texts)
 
 

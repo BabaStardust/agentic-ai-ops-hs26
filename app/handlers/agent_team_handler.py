@@ -1,6 +1,7 @@
 """Handler for agent team management and orchestration."""
 
 from collections.abc import AsyncGenerator
+from pathlib import PurePosixPath
 
 import structlog
 
@@ -15,6 +16,18 @@ from app.context.artifacts.artifact_service_handler import artifact_service_hand
 from app.context.memory.memory_bank_handler import memory_bank_handler
 
 logger = structlog.get_logger(__name__)
+
+# ADK stores artifacts whose name starts with "user:" per user instead of per
+# session ({app}/{user}/user/{name} in GCS). Uploads therefore stay listed after
+# a new session – e.g. when the in-memory session service loses its sessions on
+# a server restart.
+USER_ARTIFACT_PREFIX = "user:"
+
+
+def upload_artifact_name(name: str) -> str:
+    """Artifact name for an uploaded file: user-scoped, without any path."""
+    base = PurePosixPath(name.replace("\\", "/")).name.strip() or "file"
+    return f"{USER_ARTIFACT_PREFIX}{base}"
 
 
 class AgentTeamHandler:
@@ -130,7 +143,13 @@ class AgentTeamHandler:
                         decoded = data.decode("latin-1")
                     parts.append(Part(text=f"[File: {name}]\n{decoded}"))
                 else:
-                    parts.append(Part(inline_data={"mime_type": mime, "data": data}))
+                    # display_name becomes the artifact name in SaveFilesAsArtifactsPlugin;
+                    # without it the plugin falls back to "artifact_<invocation>_<i>".
+                    parts.append(Part(inline_data={
+                        "mime_type": mime,
+                        "data": data,
+                        "display_name": upload_artifact_name(name),
+                    }))
 
         if text:
             parts.append(Part(text=text))
