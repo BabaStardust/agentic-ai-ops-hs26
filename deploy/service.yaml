@@ -41,7 +41,7 @@ spec:
       annotations:
         # Autoscaling bounds.
         autoscaling.knative.dev/minScale: "0"
-        autoscaling.knative.dev/maxScale: "3"
+        autoscaling.knative.dev/maxScale: "2"
 
         # 2nd-gen execution environment — strongly recommended for Python
         # apps that load heavy native deps (numpy, grpc, etc.).
@@ -82,7 +82,7 @@ spec:
 
           resources:
             limits:
-              memory: 512Mi
+              memory: 1Gi
               cpu: "1"
 
           # ── Environment ─────────────────────────────────────────────────
@@ -93,7 +93,7 @@ spec:
             - name: GOOGLE_CLOUD_LOCATION
               value: europe-west3
             - name: GOOGLE_CLOUD_STORAGE_BUCKET
-              value: agentic-ai-eng-bucket-ew3
+              value: agentic-ai-eng-agentic-ai-ops-hs26-ne
             - name: GOOGLE_GENAI_USE_ENTERPRISE
               value: "TRUE"
 
@@ -120,12 +120,21 @@ spec:
             # display name, or creates one on first use if none exists.
             # Pin to projects/{id}/locations/{loc}/ragCorpora/{id} once stable.
             - name: RAG_CORPUS
-              value: ""
+              value: projects/PROJECT_ID/locations/europe-west6/ragCorpora/6917529027641081856
 
             # Agent Runtime — empty means the app reuses the runtime named
             # agentic-ai-engineering-memory, or creates it if none exists.
             - name: AGENT_ENGINE_ID
               value: ""
+
+            # ── External services ───────────────────────────────────────
+            # Hands-on 3: arXiv MCP server (public Cloud Run service arxiv-mcp).
+            - name: ARXIV_MCP_URL
+              value: https://arxiv-mcp-382255662993.europe-west3.run.app/mcp
+            # Hands-on 5: critic A2A agent (private Cloud Run service; the
+            # runtime SA needs roles/run.invoker on summary-critic).
+            - name: CRITIC_A2A_URL
+              value: https://summary-critic-382255662993.europe-west3.run.app
 
             # ── OpenTelemetry → Cloud Trace (OTLP, telemetry.googleapis.com) ─
             # Needs the Telemetry API enabled and roles/cloudtrace.agent (or

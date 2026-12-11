@@ -163,7 +163,7 @@ gcloud run services add-iam-policy-binding agentic-ai-engineering \
 - **Cloud Build** (section 1.4) runs this command in its last step on every deploy. Running it again changes nothing.
 - **Manual deploy** (section 1.5): run it once after the first deploy.
 
-> **Note:** Anyone with the URL can then use the agents, and the Gemini calls are billed to your project. `deploy/service.yaml` caps the service at 3 instances, and the budget alert from the [main README](../README.md#22-set-a-gcp-billing-limit) notifies you as spending grows.
+> **Note:** Anyone with the URL can then use the agents, and the Gemini calls are billed to your project. `deploy/service.yaml` caps the service at 2 instances, and the budget alert from the [main README](../README.md#22-set-a-gcp-billing-limit) notifies you as spending grows.
 
 To make the service private again, remove the binding and delete step 4 from `deploy/cloudbuild.yaml`, otherwise the next deploy grants it again:
 
@@ -210,15 +210,17 @@ Then open **http://localhost:8080** in your browser. The proxy adds your IAM tok
 |---|---|---|
 | `GOOGLE_CLOUD_PROJECT` | `PROJECT_ID` | GCP project ID; the placeholder is replaced at deploy time |
 | `GOOGLE_CLOUD_LOCATION` | `europe-west3` | Region for Gemini, RAG Engine, Sessions and Memory Bank |
-| `GOOGLE_CLOUD_STORAGE_BUCKET` | `agentic-ai-eng-bucket-ew3` | GCS bucket for artifacts; change it to your bucket |
+| `GOOGLE_CLOUD_STORAGE_BUCKET` | `agentic-ai-eng-agentic-ai-ops-hs26-ne` | GCS bucket for artifacts; change it to your bucket |
 | `GOOGLE_GENAI_USE_ENTERPRISE` | `TRUE` | Call Gemini through Agent Platform (not the AI Studio API) |
 | `MEMORY_BANK_LOCATION` | `europe-west3` | Region for Agent Runtime (sessions + memory) |
 | `LOG_LEVEL` | `INFO` | Minimum log level |
 | `DEFAULT_AGENT_ID` | `greeting_agent` | Agent used when a new connection starts |
 | `DEFAULT_LLM_MODEL` | `gemini-3.5-flash` | Gemini model for agent LLM calls |
 | `SESSION_BACKEND` | `VERTEX` | Persistent sessions in Agent Runtime |
-| `RAG_CORPUS` | *(empty)* | RAG corpus resource name; empty means the app reuses the corpus with its display name, or creates one on first use |
+| `RAG_CORPUS` | `projects/PROJECT_ID/locations/europe-west6/ragCorpora/…` | RAG corpus resource name; empty means the app reuses the corpus with its display name, or creates one on first use |
 | `AGENT_ENGINE_ID` | *(empty)* | Agent Runtime resource ID; empty means the app reuses the runtime named `agentic-ai-engineering-memory`, or creates it if none exists |
+| `ARXIV_MCP_URL` | `https://arxiv-mcp-…run.app/mcp` | arXiv MCP server, public Cloud Run service `arxiv-mcp` (see `mcp_servers/arxiv`) |
+| `CRITIC_A2A_URL` | `https://summary-critic-…run.app` | Critic A2A agent, private Cloud Run service; the runtime SA needs `roles/run.invoker` on it |
 | `OTEL_ENABLED` | `true` | Export traces to Cloud Trace |
 | `OTEL_TRACES_SAMPLER_RATIO` | `1.0` | Share of requests that are traced |
 
