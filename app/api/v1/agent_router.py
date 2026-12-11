@@ -23,6 +23,16 @@ async def get_agents() -> dict:
     return {"agents": list_agents(), "default": config.DEFAULT_AGENT_ID}
 
 
+@agent_router.get("/sessions")
+async def get_sessions(agent_id: str = Query(..., description="Agent ID")) -> dict:
+    """Return the agent's sessions (newest first) and which one is active."""
+    try:
+        sessions = await session_handler.list_agent_sessions(f"{agent_id}_app", agent_id)
+    except Exception as e:
+        return {"sessions": [], "current": None, "error": str(e)}
+    return {"sessions": sessions, "current": session_handler._agent_session_mapping.get(agent_id)}
+
+
 @agent_router.get("/artifacts")
 async def get_artifacts(agent_id: str = Query(..., description="Agent ID")) -> dict:
     """Return all artifact filenames for the given agent's current session."""

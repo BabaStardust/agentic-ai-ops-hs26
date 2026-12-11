@@ -11,7 +11,12 @@ from google.genai.types import Content, Part
 from app import config
 from app.agent_repo import get_agent
 from app.handlers.agent_team_app import create_agent_app
-from app.handlers.session_handler import SessionHandler
+from app.handlers.session_handler import (
+    AUTO_PROMPTS,
+    SESSION_TITLE_KEY,
+    SessionHandler,
+    session_history,
+)
 from app.context.artifacts.artifact_service_handler import artifact_service_handler
 from app.context.memory.memory_bank_handler import memory_bank_handler
 
@@ -37,6 +42,8 @@ class AgentTeamHandler:
         self.session_id: str | None = None
         self.runner: Runner | None = None
         self.agent_id: str | None = None
+        # True until the session has a title (set from the first real prompt).
+        self._needs_title = False
 
     async def create_agent_team_runner(self, agent_id: str) -> str:
         """Set up a runner for *agent_id*, reusing any existing session."""
@@ -51,6 +58,7 @@ class AgentTeamHandler:
 
             self.session_id = session.id
             self.agent_id = agent_id
+            self._needs_title = not session.state.get(SESSION_TITLE_KEY)
 
             runner_kwargs = dict(
                 app=agent_app,
@@ -97,6 +105,7 @@ class AgentTeamHandler:
             agent_id=self.agent_id,
         )
         self.session_id = session.id
+        self._needs_title = True
         runner_kwargs = dict(
             app=agent_app,
             session_service=self._session_handler.service,
@@ -107,6 +116,31 @@ class AgentTeamHandler:
         self.runner = Runner(**runner_kwargs)
         logger.info("Created new session", agent_id=self.agent_id, session_id=self.session_id)
         return self.session_id
+
+    async def switch_session(self, session_id: str) -> list[dict]:
+        """Continue an earlier session of the current agent; returns its chat history."""
+        if not self.agent_id:
+            raise ValueError("No agent is currently active.")
+        session = await self._session_handler.get_agent_session(
+            app_name=f"{self.agent_id}_app", agent_id=self.agent_id, session_id=session_id
+        )
+        if session is None:
+            raise ValueError(f"Session {session_id} not found for agent {self.agent_id}.")
+        self._session_handler.activate(self.agent_id, session.id)
+        self.session_id = session.id
+        self._needs_title = not session.state.get(SESSION_TITLE_KEY)
+        logger.info("Switched session", agent_id=self.agent_id, session_id=session.id)
+        return session_history(session)
+
+    def _title_delta(self, user_query: str, files: list[dict] | None) -> dict | None:
+        """State delta that names the session after its first real prompt."""
+        if not self._needs_title or user_query.strip() in AUTO_PROMPTS:
+            return None
+        title = " ".join(user_query.split()) or ", ".join(f.get("name", "file") for f in files or [])
+        if not title:
+            return None
+        self._needs_title = False
+        return {SESSION_TITLE_KEY: title[:60] + ("…" if len(title) > 60 else "")}
 
     @staticmethod
     def _build_user_content(
@@ -240,6 +274,7 @@ class AgentTeamHandler:
                 user_id=config.USER_ID,
                 session_id=self.session_id,
                 new_message=user_message,
+                state_delta=self._title_delta(user_query, files),
             ):
                 # Extract text from event content parts
                 if event.content and event.content.parts:

@@ -21,16 +21,19 @@ const uploadBtn      = document.getElementById("upload-btn");
 const sessionIdEl    = document.getElementById("session-id");
 const newSessionBtn  = document.getElementById("new-session-btn");
 const artifactsTabBtn = document.getElementById("artifacts-tab-btn");
-const memoryTabBtn    = document.getElementById("memory-tab-btn");
 const panelAgents     = document.getElementById("panel-agents");
 const panelArtifacts  = document.getElementById("panel-artifacts");
-const panelMemory     = document.getElementById("panel-memory");
 const panelRag        = document.getElementById("panel-rag");
 const ragTabBtn       = document.getElementById("rag-tab-btn");
 const artifactListEl  = document.getElementById("artifact-list");
 const memoryListEl    = document.getElementById("memory-list");
 const ragFileListEl   = document.getElementById("rag-file-list");
 const ragGcsInput     = document.getElementById("rag-gcs-input");
+const memoryBox       = document.getElementById("memory-box");
+const memoryCountEl   = document.getElementById("memory-count");
+const sessionSwitchBtn = document.getElementById("session-switch-btn");
+const sessionMenu     = document.getElementById("session-menu");
+const sessionMenuList = document.getElementById("session-menu-list");
 
 // ── State ───────────────────────────────────────────────────
 let ws = null;
@@ -41,6 +44,8 @@ let pendingFiles = [];  // { name, size, base64, mime }
 let isFirstConnect = true;
 let reconnectAttempts = 0;
 let pendingAgentSwitch = false;  // true when the user explicitly requested a switch
+let currentSessionId = null;
+let currentSessionTitle = "";
 const MAX_RECONNECT_ATTEMPTS = 10;
 const BASE_RECONNECT_DELAY = 1000;  // ms
 
@@ -61,6 +66,7 @@ async function loadAgents() {
     const defaultId = data.default || (agents.length ? agents[0].id : null);
     renderAgentList();
     if (defaultId) highlightAgent(defaultId);
+    loadMemories();
   } catch (e) {
     console.error("Failed to load agents:", e);
   }
@@ -98,13 +104,6 @@ function highlightAgent(agentId) {
     artifactsTabBtn.style.display = "none";
   }
 
-  // Show / hide Memory tab based on agent capabilities
-  if (agentMeta && agentMeta.has_memory) {
-    memoryTabBtn.style.display = "";
-  } else {
-    memoryTabBtn.style.display = "none";
-  }
-
   // Show / hide RAG Documents tab based on agent capabilities
   if (agentMeta && agentMeta.has_rag) {
     ragTabBtn.style.display = "";
@@ -112,13 +111,12 @@ function highlightAgent(agentId) {
     ragTabBtn.style.display = "none";
   }
 
-  // Update current-agent badges in Artifacts / Memory / RAG panels
+  // Update current-agent badges in Artifacts / RAG panels
   var badgeHtml = agentMeta
     ? '<span class="badge-icon">' + agentMeta.icon + '</span>' +
       '<span class="badge-label">' + escapeHtml(agentMeta.label) + ' Agent</span>'
     : '';
   document.getElementById('artifact-agent-badge').innerHTML = badgeHtml;
-  document.getElementById('memory-agent-badge').innerHTML   = badgeHtml;
   document.getElementById('rag-agent-badge').innerHTML      = badgeHtml;
 
   // If current panel's tab is now hidden, fall back to agents
@@ -136,11 +134,9 @@ function switchSidebarTab(tab) {
 
   panelAgents.style.display    = (tab === "agents")    ? "" : "none";
   panelArtifacts.style.display = (tab === "artifacts") ? "" : "none";
-  panelMemory.style.display    = (tab === "memory")    ? "" : "none";
   panelRag.style.display       = (tab === "rag")       ? "" : "none";
 
   if (tab === "artifacts") loadArtifacts();
-  if (tab === "memory")    loadMemories();
   if (tab === "rag")       loadRagFiles();
 }
 
@@ -188,28 +184,54 @@ function artifactIcon(filename) {
 
 // ── Memory listing ──────────────────────────────────────────────────
 
+/**
+ * Memory is always shown at the top of the sidebar, independent of the
+ * selected agent: it collects the facts of every agent with a memory bank.
+ */
 async function loadMemories() {
-  if (!selectedAgentId) return;
-  try {
-    var resp = await fetch("/api/v1/memories?agent_id=" + encodeURIComponent(selectedAgentId));
-    var data = await resp.json();
-    renderMemoryList(data.memories || []);
-  } catch (e) {
-    console.error("Failed to load memories:", e);
-    renderMemoryList([]);
+  var memoryAgents = agents.filter(function (a) { return a.has_memory; });
+  if (memoryAgents.length === 0) {
+    renderMemoryList([], "No agent has a memory bank.");
+    return;
   }
+  var all = [];
+  var errors = [];
+  await Promise.all(memoryAgents.map(async function (agent) {
+    try {
+      var resp = await fetch("/api/v1/memories?agent_id=" + encodeURIComponent(agent.id));
+      var data = await resp.json();
+      if (data.error) errors.push(data.error);
+      (data.memories || []).forEach(function (m) {
+        all.push({ text: m.text, timestamp: m.timestamp, agent: agent });
+      });
+    } catch (e) {
+      console.error("Failed to load memories:", e);
+      errors.push(e.message);
+    }
+  }));
+  all.sort(function (a, b) { return String(b.timestamp).localeCompare(String(a.timestamp)); });
+  renderMemoryList(all, errors.length && all.length === 0 ? "Memory not available." : null, memoryAgents.length > 1);
 }
 
-function renderMemoryList(memories) {
+function toggleMemoryBox() {
+  memoryBox.classList.toggle("collapsed");
+  try { localStorage.setItem("memoryCollapsed", memoryBox.classList.contains("collapsed") ? "1" : "0"); } catch (e) {}
+}
+
+function renderMemoryList(memories, emptyText, showAgent) {
   memoryListEl.innerHTML = "";
+  memoryCountEl.textContent = memories.length ? String(memories.length) : "";
   if (memories.length === 0) {
-    memoryListEl.innerHTML = '<p class="memory-empty">No memory facts yet.</p>';
+    memoryListEl.innerHTML = '<p class="memory-empty">' + escapeHtml(emptyText || "No memory facts yet.") + '</p>';
     return;
   }
   memories.forEach(function (m) {
     var item = document.createElement("div");
     item.className = "memory-item";
-    var timeHtml = m.timestamp ? '<div class="memory-time">' + escapeHtml(formatTimestamp(m.timestamp)) + '</div>' : '';
+    var meta = [];
+    if (m.timestamp) meta.push(formatTimestamp(m.timestamp));
+    if (showAgent && m.agent) meta.push(m.agent.icon + " " + m.agent.label);
+    var timeHtml = meta.length ? '<div class="memory-time">' + escapeHtml(meta.join(" · ")) + '</div>' : '';
     item.innerHTML =
       '<span class="memory-icon">\uD83D\uDCA1</span>' +
       '<div class="memory-content">' +
@@ -370,10 +392,7 @@ function handleServerMessage(data) {
   // Agent switched confirmation
   if (data.type === "agent_ready") {
     highlightAgent(data.agent_id);
-    if (data.session_id) {
-      sessionIdEl.textContent = "Session: " + data.session_id.slice(0, 8);
-      sessionIdEl.title = data.session_id;
-    }
+    if (data.session_id) setCurrentSession(data.session_id, null);
 
     // On first connect, silently prompt the greeting agent for a hello
     if (isFirstConnect) {
@@ -403,6 +422,18 @@ function handleServerMessage(data) {
     return;
   }
 
+  if (data.type === "session_switched") {
+    highlightAgent(data.agent_id);
+    setCurrentSession(data.session_id, null);
+    renderHistory(data.history || []);
+    typingEl.classList.remove("visible");
+    sendBtn.disabled = false;
+    userInput.disabled = false;
+    userInput.focus();
+    if (panelArtifacts.style.display !== "none") loadArtifacts();
+    return;
+  }
+
   if (data.type === "done") {
     typingEl.classList.remove("visible");
     currentAgentBubble = null;
@@ -413,10 +444,8 @@ function handleServerMessage(data) {
     if (panelArtifacts.style.display !== "none") {
       loadArtifacts();
     }
-    // Refresh memory list if currently viewing the memory panel
-    if (panelMemory.style.display !== "none") {
-      loadMemories();
-    }
+    // Memory is always visible, so refresh it after every turn
+    loadMemories();
     return;
   }
 
@@ -456,6 +485,10 @@ function sendMessage() {
     displayText = hasFiles && text ? names + "\n\n" + text : names;
   }
   appendMessage("user", "You", displayText);
+  if (!currentSessionTitle) {
+    var t = (text || pendingFiles.map(function (f) { return f.name; }).join(", ")).replace(/\s+/g, " ");
+    setCurrentSessionTitle(t.length > 60 ? t.slice(0, 60) + "\u2026" : t);
+  }
 
   // Build payload
   var payload = { action: "message", message: text || "" };
@@ -595,6 +628,131 @@ function formatFileSize(bytes) {
   if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
   return (bytes / 1048576).toFixed(1) + " MB";
 }
+// ── Session switcher (top right) ────────────────────────────
+
+function setCurrentSession(sessionId, title) {
+  var changed = sessionId !== currentSessionId;
+  currentSessionId = sessionId;
+  if (changed) {
+    currentSessionTitle = title || "";
+    renderSessionLabel();
+    if (!title) fetchCurrentSessionTitle();
+  } else if (title) {
+    setCurrentSessionTitle(title);
+  }
+}
+
+function setCurrentSessionTitle(title) {
+  currentSessionTitle = title || "";
+  renderSessionLabel();
+}
+
+function renderSessionLabel() {
+  if (!currentSessionId) return;
+  sessionIdEl.textContent = currentSessionTitle || "Session " + currentSessionId.slice(0, 8);
+  sessionSwitchBtn.title = "Switch session (current: " + currentSessionId + ")";
+}
+
+async function fetchCurrentSessionTitle() {
+  var sessions = await fetchSessions();
+  var me = sessions.find(function (s) { return s.id === currentSessionId; });
+  if (me && me.title) setCurrentSessionTitle(me.title);
+}
+
+async function fetchSessions() {
+  if (!selectedAgentId) return [];
+  try {
+    var resp = await fetch("/api/v1/sessions?agent_id=" + encodeURIComponent(selectedAgentId));
+    var data = await resp.json();
+    return data.sessions || [];
+  } catch (e) {
+    console.error("Failed to load sessions:", e);
+    return [];
+  }
+}
+
+function toggleSessionMenu() {
+  if (sessionMenu.classList.contains("visible")) {
+    closeSessionMenu();
+  } else {
+    openSessionMenu();
+  }
+}
+
+async function openSessionMenu() {
+  sessionMenu.classList.add("visible");
+  sessionSwitchBtn.setAttribute("aria-expanded", "true");
+  sessionMenuList.innerHTML = '<p class="session-menu-empty">Loading\u2026</p>';
+  renderSessionMenu(await fetchSessions());
+}
+
+function closeSessionMenu() {
+  sessionMenu.classList.remove("visible");
+  sessionSwitchBtn.setAttribute("aria-expanded", "false");
+}
+
+function renderSessionMenu(sessions) {
+  sessionMenuList.innerHTML = "";
+  if (sessions.length === 0) {
+    sessionMenuList.innerHTML = '<p class="session-menu-empty">No sessions yet.</p>';
+    return;
+  }
+  sessions.forEach(function (s) {
+    var isCurrent = s.id === currentSessionId;
+    var item = document.createElement("button");
+    item.className = "session-menu-item" + (isCurrent ? " current" : "");
+    item.setAttribute("role", "option");
+    item.setAttribute("aria-selected", isCurrent ? "true" : "false");
+    item.title = s.id;
+    var when = s.last_update_time ? formatTimestamp(new Date(s.last_update_time * 1000).toISOString()) : "";
+    item.innerHTML =
+      '<span class="session-menu-title">' + escapeHtml(s.title || "Untitled session") + '</span>' +
+      '<span class="session-menu-meta">' + escapeHtml(when) + ' \u00B7 ' + escapeHtml(s.id.slice(0, 8)) +
+        (isCurrent ? ' \u00B7 current' : '') + '</span>';
+    item.onclick = function () { switchSession(s.id); };
+    sessionMenuList.appendChild(item);
+  });
+}
+
+function switchSession(sessionId) {
+  closeSessionMenu();
+  if (sessionId === currentSessionId) return;
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  ws.send(JSON.stringify({ action: "switch_session", session_id: sessionId }));
+  chatContainer.innerHTML = "";
+  currentAgentBubble = null;
+  typingEl.classList.add("visible");
+  sendBtn.disabled = true;
+  userInput.disabled = true;
+}
+
+function renderHistory(history) {
+  chatContainer.innerHTML = "";
+  currentAgentBubble = null;
+  if (history.length === 0) {
+    appendMessage("system", "System", "\uD83D\uDDC2\uFE0F Switched session \u2013 no messages yet.");
+    return;
+  }
+  history.forEach(function (m) {
+    if (m.role === "user") {
+      appendMessage("user", "You", m.content);
+    } else {
+      appendMessage("agent", friendlyAgentName(m.author), m.content, m.author);
+    }
+  });
+  appendMessage("system", "System", "\uD83D\uDDC2\uFE0F Continuing this session.");
+}
+
+document.addEventListener("click", function (e) {
+  if (!sessionMenu.classList.contains("visible")) return;
+  if (sessionMenu.contains(e.target) || sessionSwitchBtn.contains(e.target)) return;
+  closeSessionMenu();
+});
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") closeSessionMenu();
+});
+
 // ── New session ─────────────────────────────────────────────
 
 var confirmModal  = document.getElementById("confirm-modal");
@@ -656,5 +814,8 @@ confirmModal.addEventListener("click", function (e) {
 
 // ── Boot ────────────────────────────────────────────────────
 
+try {
+  if (localStorage.getItem("memoryCollapsed") === "1") memoryBox.classList.add("collapsed");
+} catch (e) {}
 loadAgents();
 connect();

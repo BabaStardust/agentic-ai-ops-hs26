@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agentic AI Engineering – Chat</title>
-  <link rel="stylesheet" href="/static/css/chat.css" />
+  <link rel="stylesheet" href="/static/css/chat.css?v=2" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body>
@@ -17,7 +17,19 @@
       <span id="status-text">Disconnected</span>
     </div>
     <div class="session-info">
-      <span id="session-id"></span>
+      <div class="session-switcher">
+        <button id="session-switch-btn" onclick="toggleSessionMenu()" title="Switch session" aria-haspopup="listbox" aria-expanded="false">
+          <span class="session-switch-icon">🗂️</span>
+          <span id="session-id" class="session-switch-label">Session</span>
+          <span class="session-switch-caret">▾</span>
+        </button>
+        <div id="session-menu" class="session-menu" role="listbox">
+          <div class="session-menu-header">Sessions of this agent</div>
+          <div id="session-menu-list" class="session-menu-list">
+            <p class="session-menu-empty">Loading…</p>
+          </div>
+        </div>
+      </div>
       <button id="new-session-btn" onclick="requestNewSession()" title="Start a new session">New Session</button>
     </div>
   </header>
@@ -29,15 +41,26 @@
 
     <!-- Sidebar -->
     <aside id="sidebar">
+      <!-- Memory: always visible at the top of the sidebar -->
+      <section class="memory-box" id="memory-box">
+        <div class="memory-box-header">
+          <button class="memory-box-toggle" id="memory-box-toggle" onclick="toggleMemoryBox()" title="Collapse / expand">
+            <span class="nav-icon">🧠</span><span class="nav-label">Memory</span>
+            <span class="memory-count" id="memory-count"></span>
+          </button>
+          <button class="memory-refresh" onclick="loadMemories()" title="Refresh memory">&#8635;</button>
+        </div>
+        <div id="memory-list" class="memory-list">
+          <p class="memory-empty">Loading…</p>
+        </div>
+      </section>
+
       <nav class="sidebar-nav">
         <button class="sidebar-nav-btn active" data-tab="agents" onclick="switchSidebarTab('agents')" title="Agents">
           <span class="nav-icon">🤖</span><span class="nav-label">Agents</span>
         </button>
         <button class="sidebar-nav-btn" data-tab="artifacts" id="artifacts-tab-btn" onclick="switchSidebarTab('artifacts')" style="display:none" title="Artifacts">
           <span class="nav-icon">📎</span><span class="nav-label">Artifacts</span>
-        </button>
-        <button class="sidebar-nav-btn" data-tab="memory" id="memory-tab-btn" onclick="switchSidebarTab('memory')" style="display:none" title="Memory">
-          <span class="nav-icon">🧠</span><span class="nav-label">Memory</span>
         </button>
         <button class="sidebar-nav-btn" data-tab="rag" id="rag-tab-btn" onclick="switchSidebarTab('rag')" style="display:none" title="RAG Documents">
           <span class="nav-icon">🗂️</span><span class="nav-label">RAG Docs</span>
@@ -54,13 +77,6 @@
         <div class="current-agent-badge" id="artifact-agent-badge"></div>
         <div id="artifact-list" class="artifact-list">
           <p class="artifact-empty">No artifacts yet.</p>
-        </div>
-      </div>
-
-      <div class="sidebar-panel" id="panel-memory" style="display:none">
-        <div class="current-agent-badge" id="memory-agent-badge"></div>
-        <div id="memory-list" class="memory-list">
-          <p class="memory-empty">No memory facts yet.</p>
         </div>
       </div>
 
@@ -107,7 +123,7 @@
   <!-- New-session confirmation modal -->
   <div id="confirm-modal" class="modal-overlay">
     <div class="modal-box">
-      <p class="modal-message">The current session and its conversation history will be deleted. Start a new session?</p>
+      <p class="modal-message">Start a new session? The current one stays available in the session list at the top right.</p>
       <div class="modal-actions">
         <button id="modal-cancel" class="modal-btn modal-btn-cancel">Cancel</button>
         <button id="modal-confirm" class="modal-btn modal-btn-confirm">New Session</button>
@@ -115,6 +131,6 @@
     </div>
   </div>
 
-  <script src="/static/js/chat.js"></script>
+  <script src="/static/js/chat.js?v=2"></script>
 </body>
 </html>

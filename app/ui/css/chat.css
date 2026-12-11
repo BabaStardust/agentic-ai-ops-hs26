@@ -100,6 +100,126 @@ header .status .dot.connected { background: #22c55e; }
   border-color: var(--primary);
 }
 
+/* ── Session switcher (top right) ─────────────────────────── */
+.session-switcher {
+  position: relative;
+}
+
+#session-switch-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+#session-switch-btn:hover,
+#session-switch-btn[aria-expanded="true"] {
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+
+.session-switch-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-switch-caret {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.session-menu {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  max-height: 60vh;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+  z-index: 50;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.session-menu.visible {
+  display: flex;
+}
+
+.session-menu-header {
+  padding: 10px 14px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.session-menu-list {
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.session-menu-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.session-menu-item:hover {
+  background: var(--bg);
+}
+
+.session-menu-item.current {
+  background: var(--primary-light);
+}
+
+.session-menu-title {
+  font-size: 0.84rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-menu-meta {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-family: "SF Mono", "Fira Code", monospace;
+}
+
+.session-menu-empty {
+  padding: 14px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-align: center;
+}
+
 /* ── Confirmation modal ───────────────────────────────────── */
 .modal-overlay {
   display: none;
@@ -368,6 +488,81 @@ header .status .dot.connected { background: #22c55e; }
 .artifact-item:hover .artifact-download {
   opacity: 0.6;
 }
+
+/* ── Memory box (always visible, top of sidebar) ──────────── */
+.memory-box {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 14px 14px 6px;
+  display: flex;
+  flex-direction: column;
+  max-height: 40vh;
+}
+
+.memory-box-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.memory-box-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.memory-box-toggle .nav-icon { font-size: 1.05rem; line-height: 1; }
+
+.memory-box-toggle .nav-label {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.memory-box-toggle::after {
+  content: "▾";
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+
+.memory-box.collapsed .memory-box-toggle::after { content: "▸"; }
+
+.memory-count {
+  font-size: 0.72rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.memory-count:empty { display: none; }
+
+.memory-refresh {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 1rem;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.memory-refresh:hover { background: var(--bg); color: var(--text); }
+
+.memory-box .memory-list {
+  overflow-y: auto;
+  padding: 6px 0 8px;
+}
+
+.memory-box.collapsed .memory-list { display: none; }
 
 /* ── Memory list ──────────────────────────────────────────── */
 .memory-list {

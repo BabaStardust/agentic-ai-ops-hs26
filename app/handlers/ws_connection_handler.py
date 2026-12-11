@@ -30,10 +30,12 @@ class WebSocketConnectionHandler:
         Protocol (JSON messages):
           Client → Server:  {"action": "select_agent", "agent_id": "..."}
           Client → Server:  {"action": "new_session"}
+          Client → Server:  {"action": "switch_session", "session_id": "..."}
           Client → Server:  {"action": "message", "message": "...", "files": [...]}
           Client → Server:  {"message": "user text"}          (legacy shorthand)
           Server → Client:  {"type": "agent_ready",  "agent_id": "...", "session_id": "..."}
           Server → Client:  {"type": "partial|final", "author": "...", "content": "..."}
+          Server → Client:  {"type": "session_switched", "agent_id": "...", "session_id": "...", "history": [...]}
           Server → Client:  {"type": "done"}
           Server → Client:  {"type": "error", "author": "system", "content": "..."}
         """
@@ -82,6 +84,11 @@ class WebSocketConnectionHandler:
                     await self._handle_new_session(ws, handler, connection_id)
                     continue
 
+                # ── Switch to an earlier session ──────────────────────
+                if action == "switch_session":
+                    await self._handle_switch_session(ws, handler, data, connection_id)
+                    continue
+
                 # ── Chat message ───────────────────────────────────────
                 await self._handle_message(ws, handler, data, connection_id)
 
@@ -126,6 +133,30 @@ class WebSocketConnectionHandler:
             logger.info("New session created", connection_id=connection_id, session_id=session_id)
         except ValueError as e:
             await ws.send_json({"type": "error", "author": "system", "content": str(e)})
+
+    async def _handle_switch_session(
+        self,
+        ws: WebSocket,
+        handler: AgentTeamHandler,
+        data: dict,
+        connection_id: str,
+    ) -> None:
+        session_id = str(data.get("session_id", "")).strip()
+        if not session_id:
+            await ws.send_json({"type": "error", "author": "system", "content": "No session_id provided."})
+            return
+        try:
+            history = await handler.switch_session(session_id)
+        except ValueError as e:
+            await ws.send_json({"type": "error", "author": "system", "content": str(e)})
+            return
+        await ws.send_json({
+            "type": "session_switched",
+            "agent_id": handler.agent_id,
+            "session_id": handler.session_id,
+            "history": history,
+        })
+        logger.info("Session switched", connection_id=connection_id, session_id=session_id)
 
     async def _handle_message(
         self,

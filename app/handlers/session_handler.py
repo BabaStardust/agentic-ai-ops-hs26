@@ -15,6 +15,16 @@ from app.context.agent_engine import get_agent_engine_id
 
 logger = structlog.get_logger(__name__)
 
+# Session-state keys used by the session switcher in the UI.
+# All agents share one Agent Runtime on Vertex, so list_sessions() returns the
+# sessions of every agent; the agent tag tells them apart.
+SESSION_AGENT_KEY = "session_agent"
+SESSION_TITLE_KEY = "session_title"
+
+# Messages the UI sends on its own (greeting on connect / agent switch). They
+# neither name a session nor show up in its history.
+AUTO_PROMPTS = frozenset({"Hello!", "Hello! Please introduce yourself briefly."})
+
 
 def _create_session_service() -> InMemorySessionService | VertexAiSessionService:
     """Create the session service based on ``SESSION_BACKEND`` config.
@@ -89,6 +99,7 @@ class SessionHandler:
         session = await self._service.create_session(
             app_name=app_name,
             user_id=config.USER_ID,
+            state={SESSION_AGENT_KEY: agent_id},
         )
 
         self._agent_session_mapping[agent_id] = session.id
@@ -105,6 +116,70 @@ class SessionHandler:
         """Discard the current session for *agent_id* and create a fresh one."""
         self._agent_session_mapping.pop(agent_id, None)
         return await self.get_or_create_session(app_name, agent_id)
+
+    def _belongs_to(self, session: Session, agent_id: str) -> bool:
+        """True if *session* is one of *agent_id*'s sessions.
+
+        Untagged sessions (created before the tag existed) are only accepted
+        in memory, where sessions are already separated by app name.
+        """
+        tag = session.state.get(SESSION_AGENT_KEY)
+        if tag is None:
+            return isinstance(self._service, InMemorySessionService)
+        return tag == agent_id
+
+    async def list_agent_sessions(self, app_name: str, agent_id: str) -> list[dict]:
+        """Sessions of *agent_id*, newest first, as ``{id, title, last_update_time}``."""
+        response = await self._service.list_sessions(app_name=app_name, user_id=config.USER_ID)
+        sessions = [s for s in response.sessions if self._belongs_to(s, agent_id)]
+        sessions.sort(key=lambda s: s.last_update_time, reverse=True)
+        return [
+            {
+                "id": s.id,
+                "title": s.state.get(SESSION_TITLE_KEY, ""),
+                "last_update_time": s.last_update_time,
+            }
+            for s in sessions
+        ]
+
+    async def get_agent_session(self, app_name: str, agent_id: str, session_id: str) -> Session | None:
+        """Load *session_id* with its events if it belongs to *agent_id*, else None."""
+        session = await self._service.get_session(
+            app_name=app_name, user_id=config.USER_ID, session_id=session_id
+        )
+        if session is None or not self._belongs_to(session, agent_id):
+            return None
+        return session
+
+    def activate(self, agent_id: str, session_id: str) -> None:
+        """Make *session_id* the current session of *agent_id*."""
+        self._agent_session_mapping[agent_id] = session_id
+
+
+def session_history(session: Session) -> list[dict]:
+    """Chat history of *session* as the UI shows it live.
+
+    Per user turn the UI keeps one agent bubble and overwrites it with each
+    new text, so only the last agent text of a turn is returned. Thoughts and
+    the automatic greeting prompts are left out.
+    """
+    messages: list[dict] = []
+    for event in session.events:
+        if not event.content or not event.content.parts:
+            continue
+        text = "".join(p.text for p in event.content.parts if p.text and not p.thought)
+        if not text or event.partial:
+            continue
+        if event.author == "user":
+            if text.strip() in AUTO_PROMPTS:
+                messages.append({"role": "auto"})
+            else:
+                messages.append({"role": "user", "content": text})
+        elif messages and messages[-1]["role"] == "agent":
+            messages[-1] = {"role": "agent", "author": event.author, "content": text}
+        else:
+            messages.append({"role": "agent", "author": event.author, "content": text})
+    return [m for m in messages if m["role"] != "auto"]
 
 
 # ---------------------------------------------------------------------------
