@@ -1,0 +1,43 @@
+{
+  "criteria": {
+    "tool_trajectory_avg_score": {
+      "threshold": 1.0,
+      "match_type": "IN_ORDER",
+      "ignore_args": true
+    },
+    "final_response_match_v2": {
+      "threshold": 0.75,
+      "judge_model_options": {
+        "judge_model": "gemini-3.5-flash",
+        "num_samples": 3
+      }
+    },
+    "rubric_based_final_response_quality_v1": {
+      "threshold": 0.8,
+      "judge_model_options": {
+        "judge_model": "gemini-3.5-flash",
+        "num_samples": 3
+      },
+      "rubrics": [
+        {
+          "rubric_id": "language",
+          "rubric_content": {
+            "text_property": "The response is written in German, the language of the question."
+          }
+        },
+        {
+          "rubric_id": "source_or_refusal",
+          "rubric_content": {
+            "text_property": "If the response answers from the course material, it names the source as a PDF file with slide numbers. If the question is outside the course, the response says so instead of answering from general knowledge."
+          }
+        },
+        {
+          "rubric_id": "concise",
+          "rubric_content": {
+            "text_property": "The response is concise and exam-oriented: at most about eight sentences, no unrelated topics."
+          }
+        }
+      ]
+    }
+  }
+}

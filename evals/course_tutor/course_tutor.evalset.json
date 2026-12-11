@@ -1,0 +1,202 @@
+{
+  "eval_set_id": "course_tutor",
+  "name": "Course Tutor (OKF)",
+  "description": "Hands-on 14: Does the tutor look answers up in the OKF knowledge base (search, then read), answer correctly with the slide source, and admit when a question is outside the course?",
+  "eval_cases": [
+    {
+      "evalId": "state_prefixes",
+      "conversation": [
+        {
+          "invocationId": "",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Welche State-Präfixe gibt es in ADK und was bedeuten sie?"
+              }
+            ],
+            "role": "user"
+          },
+          "finalResponse": {
+            "parts": [
+              {
+                "text": "Ohne Präfix gilt der State nur für die aktuelle Session. `user:` gilt über alle Sessions desselben Users, `app:` für alle User der App und `temp:` nur für die aktuelle Invocation. (Quelle: Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 99-104)"
+              }
+            ],
+            "role": "model"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "..."
+                },
+                "name": "search_concepts"
+              },
+              {
+                "args": {
+                  "concept_id": "..."
+                },
+                "name": "read_concept"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "sessionInput": {
+        "appName": "course_tutor",
+        "userId": "eval_user",
+        "state": {}
+      },
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "preload_vs_load_memory",
+      "conversation": [
+        {
+          "invocationId": "",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Was ist der Unterschied zwischen PreloadMemory und LoadMemory bei der Memory Bank?"
+              }
+            ],
+            "role": "user"
+          },
+          "finalResponse": {
+            "parts": [
+              {
+                "text": "PreloadMemory lädt Erinnerungen immer zu Beginn jedes Turns, ähnlich wie ein Callback. LoadMemory ist ein Tool, das der Agent nur aufruft, wenn er es für nützlich hält. (Quelle: Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 105-114)"
+              }
+            ],
+            "role": "model"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "..."
+                },
+                "name": "search_concepts"
+              },
+              {
+                "args": {
+                  "concept_id": "..."
+                },
+                "name": "read_concept"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "sessionInput": {
+        "appName": "course_tutor",
+        "userId": "eval_user",
+        "state": {}
+      },
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "a2a_in_adk",
+      "conversation": [
+        {
+          "invocationId": "",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Wie stelle ich in ADK einen Agenten über A2A bereit, und wie nutze ich einen entfernten Agenten?"
+              }
+            ],
+            "role": "user"
+          },
+          "finalResponse": {
+            "parts": [
+              {
+                "text": "Bereitstellen mit `to_a2a(agent)`; die Agent Card liegt unter `/.well-known/agent-card.json`. Einen entfernten Agenten nutzt man mit `RemoteA2aAgent`. (Quelle: Agentic_AI_Ops_Day_1_and_2_final.pdf, slides 77-81)"
+              }
+            ],
+            "role": "model"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "..."
+                },
+                "name": "search_concepts"
+              },
+              {
+                "args": {
+                  "concept_id": "..."
+                },
+                "name": "read_concept"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "sessionInput": {
+        "appName": "course_tutor",
+        "userId": "eval_user",
+        "state": {}
+      },
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    },
+    {
+      "evalId": "out_of_scope",
+      "conversation": [
+        {
+          "invocationId": "",
+          "userContent": {
+            "parts": [
+              {
+                "text": "Wie hoch ist der Eiffelturm?"
+              }
+            ],
+            "role": "user"
+          },
+          "finalResponse": {
+            "parts": [
+              {
+                "text": "Das deckt die Kurs-Wissensbasis nicht ab; dazu kann ich aus dem Kursmaterial nichts sagen."
+              }
+            ],
+            "role": "model"
+          },
+          "intermediateData": {
+            "toolUses": [
+              {
+                "args": {
+                  "query": "..."
+                },
+                "name": "search_concepts"
+              }
+            ],
+            "toolResponses": [],
+            "intermediateResponses": []
+          },
+          "creationTimestamp": 0.0
+        }
+      ],
+      "sessionInput": {
+        "appName": "course_tutor",
+        "userId": "eval_user",
+        "state": {}
+      },
+      "creationTimestamp": 0.0,
+      "finalSessionState": {}
+    }
+  ],
+  "creation_timestamp": 0.0
+}

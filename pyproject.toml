@@ -74,6 +74,8 @@ disallow_untyped_defs = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Repo root on sys.path, so "uv run pytest" finds the app package
+pythonpath = ["."]
 python_files = "test_*.py"
 addopts = "-v --cov=app --cov-report=html"
 

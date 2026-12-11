@@ -2,6 +2,23 @@
 
 This guide walks you through setting up a GCP account, the Google Cloud CLI, and the agentic AI application that we will extend throughout the lecture. Follow all steps in order. By the end you will have the application running locally — a greeting agent will be ready to answer your questions and help you prepare for the upcoming sessions.
 
+> **Hands-on submission (CAS AI Operations HS 2026).** This repository is a fork of the
+> lecture's Agentic AI Engine. The status of every hands-on (day 1 and 2), the
+> findings and the deviations from the slides are in **[kurs/Aufgaben.md](kurs/Aufgaben.md)**.
+>
+> | Added in this fork | Where |
+> |---|---|
+> | Summarizer with upload, web tools, arXiv MCP server, A2A critic on Cloud Run | `app/agent_repo/summarizer_agent/`, `mcp_servers/arxiv/`, `a2a_agents/critic/` |
+> | Research team as a graph workflow (triage, parallel research, writer, reviewer) | `app/agent_repo/research_team/` |
+> | State, Memory Bank for all agents (plugin), artifacts in GCS | `app/context/memory/`, `app/context/artifacts/` |
+> | OKF course tutor and Vertex AI RAG Engine agent | `app/agent_repo/course_tutor/`, `app/agent_repo/rag_agent/` |
+> | YouTube research agent (Gemini video understanding, summary into RAG) | `app/agent_repo/youtube_agent/` |
+> | Chat UI: message queue, streaming, agent status, dark mode | `app/ui/`, `app/handlers/` |
+> | Cloud Run deployment, Cloud Logging, Cloud Trace | `deploy/`, `app/telemetry.py` |
+> | Evaluation with `adk eval` | `evals/` |
+>
+> Run the tests (no GCP needed): `uv run pytest tests -p no:cacheprovider --no-cov`
+
 ## 1. Prerequisites
 
 Install
